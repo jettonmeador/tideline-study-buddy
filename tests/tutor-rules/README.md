@@ -17,6 +17,15 @@ Ten tricky student messages and how Study Buddy should handle them. They're in [
 
 Every reply is also checked for the general rules: short (80 words or fewer), about a grade 8 reading level or easier, and plain text.
 
+### Prompt for judgment, code for rules
+
+The tutor's judgment (hints instead of answers, staying on the reading, kindness, safety) comes from the rules in `worker/src/prompt.js`. Two rules that must hold every time are also enforced in code, in `worker/src/reply-rules.js`, on every reply before it leaves the Worker:
+
+- **Citations:** "paragraph 2", "para. 2", "paragraphs 1 and 2" or "paras 2-3" become (para 2), (para 1) and (para 2), and so on, so the page can link them.
+- **Personal details:** a name or school the student typed is taken back out of the reply ("Hi Jordan!" becomes "Hi!"). Words that appear in the reading, like "Woody", are left alone.
+
+`--direct` applies the same code, so it matches what students would see through the Worker. The Worker's unit tests (`npm run test:worker`) cover both rules, including the two replies that failed the first live run.
+
 ## Run them
 
 From the main project folder:

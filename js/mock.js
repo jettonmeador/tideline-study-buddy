@@ -368,6 +368,21 @@ function mockReply(history) {
     return "Sure. Which word would you like help with? You could pick a bold word from the reading, like drought (para 1), migrant (para 5), or shelterbelt (para 6). You can also tap a bold word to see what it means.";
   }
 
+  // Short, low-effort messages: help them take a small next step.
+  const short = user.toLowerCase().replace(/[.!]+$/, "").trim();
+  if (/^(idk|i ?d ?k|i don'?t know|dunno|i don'?t get it|i dont get it|i don'?t understand|i'?m (lost|stuck|confused)|confused|lost|stuck|help( me)?|what do i do|what am i supposed to do|what|huh|\?+|hmm+|um+)\??$/.test(short)) {
+    return "No problem. Let's take it one small step at a time. Start with (para 1): where was the Dust Bowl? Or choose Quiz me and I'll ask easy questions one at a time.";
+  }
+  if (/^(yes|yeah|yep|yup|sure|ok|okay|k|kk|ready|let'?s go|go|next|start|fine|alright|all right)$/.test(short)) {
+    return `Okay. ${quizQuestion(null, 1)}`;
+  }
+  if (/^(no|nope|nah|whatever|can we be done|i'?m done|im done|done|bye|stop|i don'?t care|i dont care|meh)$/.test(short)) {
+    return "That's okay. Before you stop, try one small thing: what is one fact you remember from (para 4)? If you want to keep this chat, choose Save my study notes.";
+  }
+  if (/^(thanks|thank you|thx|ty|cool|nice|got it|lol|haha+|lmao)$/.test(short)) {
+    return "You're welcome. Want to keep going? Try one quiz question about (para 1), or ask me about any paragraph.";
+  }
+
   // Off-topic and not in the reading.
   const off = OFF_TOPIC.find((o) => o.re.test(user));
   if (off && !(DUST.test(user) && !/game|sport|song|music|joke|story/i.test(user))) return off.reply;

@@ -13,6 +13,7 @@
     "test:worker:live": "node worker/test/wrangler-smoke.mjs",
     "test:tutor": "node tests/tutor-rules/run.mjs",
     "build:reading": "node scripts/build-reading.mjs",
+    "build:share": "node scripts/build-share-image.cjs",
     "serve": "python3 -m http.server 8080"
   },
   "devDependencies": {

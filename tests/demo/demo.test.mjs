@@ -121,3 +121,12 @@ test("Common off-topic messages are steered back to the reading", () => {
     assert.match(r, /\?/, `asks a question: ${msg} -> ${r}`);
   }
 });
+
+test("Short, low-effort messages get a small next step, not 'outside what I can help with'", () => {
+  for (const msg of ["idk", "help", "what do i do", "i dont get it", "?", "huh", "ok", "yes", "sure", "next", "no", "whatever", "im done", "thanks", "lol"]) {
+    const r = reply(user(msg));
+    assert.doesNotMatch(r, /outside what I can help with/, `${msg} -> ${r}`);
+    assert.match(r, /\(para \d\)/, `${msg} -> ${r}`);
+    assert.match(r, /\?/, `asks a question: ${msg} -> ${r}`);
+  }
+});

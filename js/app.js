@@ -9,7 +9,14 @@ const { WORKER_URL = "", MAX_MESSAGE_CHARS = 500, MAX_HISTORY_MESSAGES = 12 } = 
 const { mockReply } = window.StudyBuddyMock;
 const READING = window.StudyBuddyReading;
 
-const DEMO = !WORKER_URL;
+// Demo mode: no Worker set, or the page was opened with ?demo (handy for a
+// teacher preview). The page also switches to Demo mode by itself when the
+// live tutor can't be reached or its daily budget is used up (see send()).
+const FORCED_DEMO = /[?&]demo(?:=(?:1|true|yes))?(?:&|$)/i.test(location.search);
+const DEMO = !WORKER_URL || FORCED_DEMO;
+const FALLBACK_MS = 2 * 60 * 1000; // try the live tutor again after this
+let demoUntil = DEMO ? Infinity : 0; // Date.now() before this: answer with Demo mode
+const usingDemo = () => Date.now() < demoUntil;
 const $ = (sel, root = document) => root.querySelector(sel);
 
 const els = {
@@ -88,16 +95,17 @@ function renderText(el, text) {
 
 const NOTICE_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4M8 11v.1"/></svg>';
 
-function addMessage(kind, text) {
+function addMessage(kind, text, opts = {}) {
   const li = document.createElement("li");
   li.className = `sb-msg sb-msg--${kind}`;
   const who = document.createElement("p");
   who.className = "sb-msg__who";
   if (kind === "student") who.textContent = "You";
   else if (kind === "notice") who.innerHTML = `${NOTICE_ICON}<span>Message not sent</span>`;
+  else if (kind === "status") who.innerHTML = `${NOTICE_ICON}<span>Sample replies for now</span>`;
   else {
     who.textContent = "Study Buddy";
-    if (DEMO) {
+    if (opts.demo) {
       const tag = document.createElement("span");
       tag.className = "sb-msg__demo";
       tag.textContent = "· Demo reply";
@@ -129,7 +137,7 @@ function scrollLog() {
 
 // ---------- Getting a reply --------------------------------------------------
 function recentHistory() {
-  let msgs = history.slice(-MAX_HISTORY_MESSAGES);
+  let msgs = history.slice(-MAX_HISTORY_MESSAGES).map(({ role, content }) => ({ role, content }));
   while (msgs.length && msgs[0].role !== "user") msgs = msgs.slice(1);
   return msgs;
 }
@@ -139,7 +147,45 @@ async function demoReply(msgs) {
   return mockReply(msgs);
 }
 
-class TutorError extends Error {}
+class TutorError extends Error {
+  constructor(message, { status = 0, code = "" } = {}) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+  /** Problems with the live tutor itself (not with this message): use Demo mode instead. */
+  get fallback() {
+    if (this.status === 0) return true; // no connection or timed out
+    if (this.status === 429 || this.status === 400 || this.status === 413) return false; // limits and bad messages
+    return this.status >= 403; // site guard, budget, busy, not set up, Claude errors
+  }
+}
+
+// ---------- Demo mode label and note ------------------------------------------
+const DEMO_NOTES = {
+  setup: "Study Buddy isn't connected yet, so you'll see sample replies. They show how the tutor works but won't always fit your question.",
+  preview: "This is a preview with sample replies. Remove ?demo from the address to use the live tutor.",
+  away: "The live tutor can't be reached right now, so you'll see sample replies. Study Buddy will try the live tutor again in a few minutes.",
+  budget: "The live tutor is resting for the rest of today, so you'll see sample replies. They show how the tutor works but won't always fit your question.",
+};
+
+function showDemoMode(on, reason) {
+  $("[data-mode-tag]").hidden = !on;
+  $("[data-demo-note]").hidden = !on;
+  if (on && reason) $("[data-demo-text]").textContent = DEMO_NOTES[reason];
+}
+
+/** Switch to sample replies after a live-tutor problem. */
+function fallBack(err) {
+  const budget = err.code === "budget";
+  demoUntil = budget ? Infinity : Date.now() + FALLBACK_MS;
+  showDemoMode(true, budget ? "budget" : "away");
+  const text = budget
+    ? "The live tutor is resting for the rest of today. You'll see sample replies instead, labeled Demo reply."
+    : "Study Buddy can't reach the live tutor right now. You'll see sample replies for a few minutes, labeled Demo reply.";
+  addMessage("status", text);
+  return text;
+}
 
 async function workerReply(msgs) {
   const controller = new AbortController();
@@ -153,14 +199,14 @@ async function workerReply(msgs) {
       signal: controller.signal,
     });
   } catch {
-    throw new TutorError("Study Buddy couldn't connect. Check your internet connection and try again.");
+    throw new TutorError("Study Buddy couldn't connect. Check your internet connection and try again.", { status: 0, code: "network" });
   } finally {
     clearTimeout(timer);
   }
   let data = {};
   try { data = await res.json(); } catch {}
   if (!res.ok || typeof data.reply !== "string") {
-    throw new TutorError(data.message || "Study Buddy couldn't answer just now. Try again in a moment.");
+    throw new TutorError(data.message || "Study Buddy couldn't answer just now. Try again in a moment.", { status: res.status, code: data.error || "" });
   }
   return data.reply;
 }
@@ -179,8 +225,9 @@ async function send(text) {
   if (!text) return showError("Type a message first.");
   if (text.length > MAX_MESSAGE_CHARS) return showError(`Keep your message under ${MAX_MESSAGE_CHARS} characters.`);
   hideError();
+  closeAbout();
 
-  addMessage("student", text);
+  const sent = addMessage("student", text);
   history.push({ role: "user", content: text });
   els.input.value = "";
   updateCount();
@@ -191,17 +238,40 @@ async function send(text) {
   announce("Study Buddy is thinking.");
   try {
     const msgs = recentHistory();
-    const reply = DEMO ? await demoReply(msgs) : await workerReply(msgs);
+    let reply;
+    let demo = usingDemo();
+    if (demo) {
+      reply = await demoReply(msgs);
+    } else {
+      try {
+        reply = await workerReply(msgs);
+        if (demoUntil && !DEMO) { // the live tutor is back after a fallback
+          demoUntil = 0;
+          showDemoMode(false);
+        }
+      } catch (err) {
+        if (!(err instanceof TutorError) || !err.fallback) throw err;
+        const said = fallBack(err);
+        announce(said);
+        demo = true;
+        reply = await demoReply(msgs);
+      }
+    }
     thinking.remove();
-    addMessage("tutor", reply);
-    history.push({ role: "assistant", content: reply });
+    addMessage("tutor", reply, { demo });
+    history.push({ role: "assistant", content: reply, demo });
     announce(`Study Buddy says: ${reply}`);
   } catch (err) {
     thinking.remove();
+    sent.remove();
     history.pop(); // keep the conversation in student, tutor order
+    // Give the student their words back so nothing they typed is lost.
+    els.input.value = text;
+    updateCount();
+    autoGrow();
     const msg = err instanceof TutorError ? err.message : "Something went wrong. Try again.";
-    addMessage("notice", msg);
-    announce(`Message not sent. ${msg}`);
+    addMessage("notice", `${msg} Your message is back in the box.`);
+    announce(`Message not sent. ${msg} Your message is back in the box.`);
   } finally {
     setBusy(false);
   }
@@ -214,6 +284,12 @@ function showError(text) {
   els.input.setAttribute("aria-invalid", "true");
   els.input.setAttribute("aria-describedby", "message-hint message-error");
   els.input.focus();
+}
+
+/** If the About box is open, tuck it away when a message is sent so the chat has room. */
+function closeAbout() {
+  const about = $(".sb-about");
+  if (about && about.open) about.open = false;
 }
 
 function hideError() {
@@ -280,6 +356,7 @@ els.starters.forEach((btn) => btn.addEventListener("click", () => {
 }));
 
 els.clear.addEventListener("click", () => {
+  if (history.length && !window.confirm("Clear the chat? It can't be brought back. To keep it, choose Cancel, then Save my study notes.")) return;
   document.querySelectorAll(".sb-msg:not([data-greeting])").forEach((li) => li.remove());
   history = [];
   hideError();
@@ -492,7 +569,7 @@ function buildNotes() {
     let text = m.content;
     if (text.length > NOTES_MESSAGE_MAX) text = `${text.slice(0, NOTES_MESSAGE_MAX - 1).trimEnd()}…`;
     const li = el("li");
-    li.append(el("span", "sb-notes__who", `${m.role === "user" ? "You" : "Study Buddy"}: `), document.createTextNode(text));
+    li.append(el("span", "sb-notes__who", `${m.role === "user" ? "You" : m.demo ? "Study Buddy (sample reply)" : "Study Buddy"}: `), document.createTextNode(text));
     ol.append(li);
   }
   if (!history.length) sheet.append(el("p", null, "You haven't chatted with Study Buddy yet."));
@@ -532,11 +609,20 @@ els.saveNotes.addEventListener("click", () => {
 });
 window.addEventListener("beforeprint", buildNotes);
 
-// ---------- Start ------------------------------------------------------------
-if (DEMO) {
-  $("[data-demo-note]").hidden = false;
-  $("[data-mode-tag]").hidden = false;
+// ---------- Sources: open the list when a link points to it -------------------
+function openSources() {
+  if (location.hash !== "#sources") return;
+  const sources = document.getElementById("sources");
+  if (!sources) return;
+  sources.open = true;
+  sources.scrollIntoView({ block: "start" });
+  sources.querySelector("summary").focus({ preventScroll: true });
 }
+window.addEventListener("hashchange", openSources);
+
+// ---------- Start ------------------------------------------------------------
+if (DEMO) showDemoMode(true, FORCED_DEMO && WORKER_URL ? "preview" : "setup");
+openSources();
 if (els.easier.checked) setLevel(true, true); // the browser may restore the switch
 updateCount();
 })();

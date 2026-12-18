@@ -13,6 +13,7 @@
 // --------------------------------------------------------------------------
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT } from "./prompt.js";
+import { tidyReply } from "./reply-rules.js";
 
 const HOUR_MS = 3_600_000;
 const MAX_BODY_BYTES = 24_000;
@@ -210,7 +211,7 @@ export async function handleRequest(request, env, deps = {}) {
   try {
     const res = await call(env, cfg, checked.messages);
     await guardCall(env, "settle", { ticket: reservation.ticket, actual: actualMicros(res.usage, cfg) });
-    return json(200, { reply: replyText(res), remaining: reservation.remaining }, origin);
+    return json(200, { reply: tidyReply(replyText(res), checked.messages), remaining: reservation.remaining }, origin);
   } catch (err) {
     await guardCall(env, "release", { ticket: reservation.ticket });
     // Log the kind of error only, never the student's message.

@@ -1,0 +1,26 @@
+/* ==========================================================================
+   Study Buddy: styles shared by every page (index.html, teacher.html)
+   Built on tokens.css and components.css. Every value comes from a token.
+   ========================================================================== */
+
+/* Site footer: the studio's name and the same links on every page */
+.sb-site-footer {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 0 var(--space-6);
+  padding: var(--space-2) var(--space-6);
+  border-top: var(--border-hairline);
+  background: var(--color-bg);
+  font-size: var(--text-xs);
+}
+.sb-site-footer__brand {
+  margin: 0;
+  font: var(--weight-medium) var(--text-sm)/var(--leading-snug) var(--font-heading);
+  color: var(--color-heading);
+}
+.sb-site-footer__links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--space-5); margin: 0; padding: 0; list-style: none; }
+.sb-site-footer__links a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
+
+@media (max-width: 640px) {
+  .sb-site-footer { flex-direction: column; padding-block: var(--space-4); }
+  .sb-site-footer__links { flex-direction: column; align-items: center; }
+}

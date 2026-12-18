@@ -8,8 +8,10 @@
  *      citation links, errors, reduced motion, phone layout, axe-core on the
  *      page *with a conversation in it*, the laptop layout not scrolling
  *      away, bold-word cards, Easier reading, the "Work on" starters, study
- *      notes printing on one page, and the live (non-demo) mode against a
- *      fake Worker.
+ *      notes printing on one page, the footer and share tags, and the live
+ *      mode against a fake Worker (including the automatic Demo fallback).
+ *   The live Worker is never contacted: every browser context serves a
+ *   config.js with no Worker (or a fake one) and blocks *.workers.dev.
  * Usage: npm run check   (exit code 1 on any failure)
  */
 const fs = require("fs");
@@ -37,7 +39,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
   // ---- 2. Brand rules in project files ------------------------------------
   console.log("\nBrand rules in project files");
-  const css = read("css/app.css") + "\n" + read("css/teacher.css");
+  const css = ["css/site.css", "css/app.css", "css/teacher.css"].map(read).join("\n");
   const cssNoMedia = css.replace(/@media[^{]+\{/g, "").replace(/text-underline-offset:[^;]+;/g, "");
   const hex = /#[0-9a-fA-F]{3,8}\b/g;
   check(!hex.test(css), "project CSS has no raw hex colors", (css.match(hex) || []).join(" "));
@@ -54,6 +56,25 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   const jsText = ["js/app.js", "js/mock.js", "worker/src/prompt.js"].map(read).join("\n");
   check(!emoji.test(html + jsText), "no emoji in the page or tutor replies");
+
+  // ---- Footer, sharing, and search engines --------------------------------
+  console.log("\nFooter, share tags, and noindex");
+  const teacherHtml = read("teacher.html");
+  for (const [name, doc] of [["index.html", html], ["teacher.html", teacherHtml]]) {
+    const head = doc.split("</head>")[0];
+    check(/<meta name="robots" content="noindex, nofollow">/.test(head), `${name} tells search engines not to index it (robots noindex)`);
+    for (const prop of ["og:title", "og:description", "og:image", "og:image:alt", "og:url"]) {
+      check(new RegExp(`<meta property="${prop}" content="[^"]{3,}">`).test(head), `${name} has ${prop}`);
+    }
+    check(/<meta name="twitter:card" content="summary_large_image">/.test(head), `${name} shows a large share card`);
+    const img = (head.match(/<meta property="og:image" content="https:\/\/jettonmeador\.github\.io\/tideline-study-buddy\/([^"]+)">/) || [])[1];
+    check(img && fs.existsSync(path.join(ROOT, img)), `${name} share image is an absolute link to a file in this repo`, img);
+    const footer = (doc.match(/<footer class="sb-site-footer"[\s\S]*?<\/footer>/) || [""])[0];
+    check(/Tideline Learning Studio/.test(footer) && /href="teacher.html"/.test(footer) && /href="index.html#sources"/.test(footer), `${name} footer names Tideline Learning Studio and links to the teacher guide and sources`);
+  }
+  const png = fs.readFileSync(path.join(ROOT, "assets/share/study-buddy-share.png"));
+  check(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, `share image is 1200x630 (${png.readUInt32BE(16)}x${png.readUInt32BE(20)})`);
+  check(png.length < 600 * 1024, `share image is small enough to load fast (${Math.round(png.length / 1024)} KB)`);
 
   // ---- Deploy settings ----------------------------------------------------
   console.log("\nDeploy settings");
@@ -93,6 +114,15 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const BASE = `http://127.0.0.1:${server.address().port}/index.html`;
 
   const browser = await chromium.launch();
+  // Every page gets a config.js we choose. Nothing may reach the real Worker.
+  const liveHits = [];
+  const configJs = (url) => `window.STUDY_BUDDY_CONFIG = { WORKER_URL: ${JSON.stringify(url)}, MAX_MESSAGE_CHARS: 500, MAX_HISTORY_MESSAGES: 12 };`;
+  const newCtx = async (opts = {}, workerUrl = "") => {
+    const c = await browser.newContext(opts);
+    await c.route("**/js/config.js", (route) => route.fulfill({ contentType: "text/javascript", body: configJs(workerUrl) }));
+    await c.route(/workers\.dev/, (route) => { liveHits.push(route.request().url()); return route.abort(); });
+    return c;
+  };
   const runAxe = async (p) => {
     await p.addScriptTag({ content: axeSource });
     return p.evaluate(() => axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }));
@@ -102,7 +132,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
   try {
     console.log("\nKeyboard and screen reader (demo mode, 1280px)");
-    let ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    let ctx = await newCtx({ viewport: { width: 1280, height: 800 } });
     let p = await ctx.newPage();
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
@@ -110,11 +140,17 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
 
     check(await p.locator("[data-demo-note]").isVisible(), "Demo mode note is shown when no Worker is set");
     check(await p.locator("[data-mode-tag]").isVisible(), "Demo mode tag is shown in the header");
+    check(await p.evaluate(() => !document.querySelector("[data-about]").open), "the About box starts closed, so the greeting shows");
+    const greet = await p.locator(".sb-msg--tutor").first().boundingBox();
+    check(greet && greet.y + greet.height <= 800, "the greeting is on screen at 1280x800");
+    check(await p.locator(".sb-site-footer").count() === 1, "the page has the Tideline footer");
 
     await p.keyboard.press("Tab");
     check(await p.evaluate(() => document.activeElement.classList.contains("tl-skip")), "first Tab reaches the skip link");
     await p.keyboard.press("Enter");
     check(await p.evaluate(() => location.hash === "#reading"), "skip link goes to the reading");
+    const skips = await p.$$eval(".tl-skip", (a) => a.map((x) => x.getAttribute("href")));
+    check(skips.join() === "#reading,#message", `skip links go to the reading and to Study Buddy (${skips.join(", ")})`);
 
     // Tab from the message box backwards should reach the starters, all real buttons.
     const starterTags = await p.$$eval("[data-starter]", (els) => els.map((e) => e.tagName));
@@ -176,14 +212,17 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     const btnBox = await p.locator("[data-send]").boundingBox();
     check(btnBox && btnBox.y + btnBox.height <= 800, "Send button is on screen at 1280x800");
 
+    let asked = "";
+    p.once("dialog", (d) => { asked = d.message(); d.accept(); });
     await p.click("[data-clear]");
+    check(/Clear the chat\?/.test(asked), "Clear chat asks before deleting the conversation");
     check(await p.locator(".sb-msg").count() === 1 && /cleared/i.test(await announced(p)), "Clear chat empties the conversation and says so");
     check(errors.length === 0, "no script errors", errors.join("; "));
     await ctx.close();
 
     console.log("\nLaptop layout stays put while chatting (1366x620 and 1280x720)");
     for (const vp of [{ width: 1366, height: 620 }, { width: 1280, height: 720 }]) {
-      ctx = await browser.newContext({ viewport: vp });
+      ctx = await newCtx({ viewport: vp });
       p = await ctx.newPage();
       await p.goto(BASE, { waitUntil: "networkidle" });
       for (let i = 0; i < 4; i++) {
@@ -200,7 +239,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     }
 
     console.log("\nBold words, Easier reading, and Work on (1280px)");
-    ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    ctx = await newCtx({ viewport: { width: 1280, height: 800 } });
     p = await ctx.newPage();
     const errors2 = [];
     p.on("pageerror", (e) => errors2.push(e.message));
@@ -249,6 +288,8 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     await p.click("[data-starter=summary]");
     await waitForReply(p, 5);
     check(/Check my summary of paragraph 5:/.test(await p.locator(".sb-msg--student").last().textContent()) && /\(para 5\)/.test(await p.locator(".sb-msg--tutor .sb-msg__text").last().textContent()), "Check my summary checks a paragraph 5 summary");
+    const quoteKept = await p.evaluate(() => [...document.querySelectorAll(".sb-nowrap")].some((s) => s.textContent.startsWith('"') && s.querySelector(".sb-term") && getComputedStyle(s).whiteSpace === "nowrap"));
+    check(quoteKept, "a quote mark stays on the same line as its bold word");
     check(errors2.length === 0, "no script errors", errors2.join("; "));
 
     console.log("\nSave my study notes");
@@ -270,7 +311,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     check(requests.length === 0, "making the notes sends nothing over the network", requests.join(" "));
     const notes = await p.locator("[data-notes]").textContent();
     check(/Words I looked up/.test(notes) && /shelterbelt/.test(notes) && /less rain than normal/.test(notes), "the notes list the words looked up, with definitions");
-    check(/My conversation with Study Buddy/.test(notes) && /You: Check my summary/.test(notes) && /Study Buddy: You explained/.test(notes), "the notes include the latest question and answer", notes.slice(-700));
+    check(/My conversation with Study Buddy/.test(notes) && /You: Check my summary/.test(notes) && /Study Buddy \(sample reply\): You explained/.test(notes), "the notes include the latest question and answer", notes.slice(-700));
     check(/left out or shortened/.test(notes), "a long chat is trimmed, with a note saying so");
     await p.emulateMedia({ media: "print" });
     const pdf = await p.pdf({ format: "Letter" });
@@ -282,7 +323,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     await ctx.close();
 
     console.log("\nPhone (390px) with a conversation");
-    ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    ctx = await newCtx({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     p = await ctx.newPage();
     await p.goto(BASE, { waitUntil: "networkidle" });
     await p.fill("#message", "Why did people leave for California? " + "Please explain it to me in detail. ".repeat(8));
@@ -290,7 +331,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     await waitForReply(p, 2);
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(overflow <= 0, `no horizontal scrolling (${overflow}px)`);
-    const small = await p.$$eval("button, a, textarea, summary", (els) => els.filter((e) => e.offsetParent !== null && !e.classList.contains("tl-skip") && !e.closest("p.sb-msg__text, .sb-sources__list, .sb-footer")).map((e) => [e.textContent.trim().slice(0, 20) || e.tagName, e.getBoundingClientRect().height]).filter(([, h]) => h < 44));
+    const small = await p.$$eval("button, a, textarea, summary", (els) => els.filter((e) => e.offsetParent !== null && !e.classList.contains("tl-skip") && !e.closest("p.sb-msg__text, .sb-sources")).map((e) => [e.textContent.trim().slice(0, 20) || e.tagName, e.getBoundingClientRect().height]).filter(([, h]) => h < 44));
     check(small.length === 0, "touch targets are at least 44px tall", JSON.stringify(small));
     res = await runAxe(p);
     check(res.violations.length === 0, "axe-core: no violations on phone with a conversation", res.violations.map((v) => v.id).join(", "));
@@ -306,8 +347,15 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     check(await p.evaluate(() => { const r = document.querySelector("#tutor").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "after Ask on a phone, the chat is on screen");
     await ctx.close();
 
+    console.log("\nSources link");
+    ctx = await newCtx({ viewport: { width: 1280, height: 800 } });
+    p = await ctx.newPage();
+    await p.goto(BASE + "#sources", { waitUntil: "networkidle" });
+    check(await p.evaluate(() => document.querySelector("#sources").open), "the footer's Sources link (index.html#sources) opens the sources list");
+    await ctx.close();
+
     console.log("\nReduced motion");
-    ctx = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
+    ctx = await newCtx({ reducedMotion: "reduce", viewport: { width: 1280, height: 800 } });
     p = await ctx.newPage();
     await p.goto(BASE, { waitUntil: "networkidle" });
     const anims = await p.evaluate(() => [".art-cloud-front", ".art-cloud-back", ".art-blades"].map((s) => getComputedStyle(document.querySelector(s)).animationName));
@@ -317,7 +365,7 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     const dot = await p.evaluate(() => { const d = document.querySelector(".sb-thinking span"); return d ? getComputedStyle(d).animationName : "none"; });
     check(dot === "none", "thinking dots don't pulse");
     await ctx.close();
-    ctx = await browser.newContext({ reducedMotion: "no-preference" });
+    ctx = await newCtx({ reducedMotion: "no-preference" });
     p = await ctx.newPage();
     await p.goto(BASE, { waitUntil: "networkidle" });
     const moving = await p.evaluate(() => getComputedStyle(document.querySelector(".art-cloud-front")).animationName);
@@ -325,26 +373,32 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     await ctx.close();
 
     console.log("\nLive mode against a fake Worker");
-    ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const FAKE = "https://worker.test/chat";
+    ctx = await newCtx({ viewport: { width: 1280, height: 800 } }, FAKE);
     p = await ctx.newPage();
+    await p.clock.install();
     const sent = [];
-    await p.route("**/js/config.js", (route) => route.fulfill({ contentType: "text/javascript", body: 'window.STUDY_BUDDY_CONFIG = { WORKER_URL: "https://worker.test/chat", MAX_MESSAGE_CHARS: 500, MAX_HISTORY_MESSAGES: 12 };' }));
     let mode = "ok";
-    await p.route("https://worker.test/chat", async (route) => {
+    const cors = { "Access-Control-Allow-Origin": "*" };
+    await p.route(FAKE, async (route) => {
       const body = JSON.parse(route.request().postData());
       sent.push(body);
-      if (mode === "limit") return route.fulfill({ status: 429, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ error: "visitor_limit", message: "You've sent 20 messages this hour. Take a break, reread a paragraph, and try again in about 12 minutes." }) });
+      if (mode === "limit") return route.fulfill({ status: 429, contentType: "application/json", headers: cors, body: JSON.stringify({ error: "visitor_limit", message: "You've sent 20 messages this hour. Take a break, reread a paragraph, and try again in about 12 minutes." }) });
       if (mode === "down") return route.abort();
-      return route.fulfill({ status: 200, contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify({ reply: "Good start. Look at (para 2). What did farmers plow up?", remaining: 19 }) });
+      if (mode === "budget") return route.fulfill({ status: 503, contentType: "application/json", headers: cors, body: JSON.stringify({ error: "budget", message: "Study Buddy is resting for today." }) });
+      return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify({ reply: "Good start. Look at (para 2). What did farmers plow up?", remaining: 19 }) });
     });
     await p.goto(BASE, { waitUntil: "networkidle" });
-    check(await p.locator("[data-demo-note]").isHidden() && await p.locator("[data-mode-tag]").isHidden(), "no Demo mode labels when a Worker is set");
+    const demoShown = async () => (await p.locator("[data-demo-note]").isVisible()) || (await p.locator("[data-mode-tag]").isVisible());
+    check(!(await demoShown()), "no Demo mode tag or note when the live tutor is set");
     await p.fill("#message", "What caused the Dust Bowl?");
     await p.keyboard.press("Enter");
     await waitForReply(p, 2);
     check(sent.length === 1 && /^[0-9a-f-]{36}$/.test(sent[0].visitorId) && sent[0].messages.at(-1).content === "What caused the Dust Bowl?", "sends the message and a random visitor ID");
     check(Object.keys(sent[0]).sort().join() === "messages,visitorId", "sends nothing else about the student");
-    check(await p.locator(".sb-msg__who", { hasText: "Demo reply" }).count() === 0, "real replies aren't labeled as demo");
+    check(await p.locator(".sb-msg__who", { hasText: "Demo reply" }).count() === 0, "live replies aren't labeled as demo");
+    check(!(await demoShown()), "the Demo mode tag stays hidden while the live tutor answers");
+
     mode = "limit";
     await p.fill("#message", "One more question");
     await p.keyboard.press("Enter");
@@ -352,18 +406,61 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     const notice = await p.locator(".sb-msg--notice").textContent();
     check(/Message not sent/.test(notice) && /20 messages this hour/.test(notice), "a rate limit shows a friendly notice with an icon and words");
     check(/Message not sent/.test(await announced(p)), "the notice is announced");
+    check(await p.inputValue("#message") === "One more question", "after a rate limit, the student's message is back in the box");
+    check(await p.locator(".sb-msg--student").count() === 1, "the message that wasn't sent is removed from the chat");
+    check(!(await demoShown()), "a rate limit doesn't switch to sample replies");
+
     mode = "down";
     await p.fill("#message", "Are you there?");
     await p.keyboard.press("Enter");
-    await p.waitForFunction(() => document.querySelectorAll(".sb-msg--notice").length === 2);
-    check(/couldn't connect/.test(await p.locator(".sb-msg--notice").last().textContent()), "a network failure shows a friendly notice");
+    await waitForReply(p, 3);
+    check(await demoShown(), "when the Worker can't be reached, the Demo mode tag and note appear");
+    check(/can't reach the live tutor/.test(await p.locator(".sb-msg--status").last().textContent()), "a short status message explains the sample replies");
+    check(await p.locator(".sb-msg__who", { hasText: "Demo reply" }).count() === 1, "the fallback reply is labeled Demo reply");
+    const sentBefore = sent.length;
+    await p.fill("#message", "Quiz me");
+    await p.keyboard.press("Enter");
+    await waitForReply(p, 4);
+    check(sent.length === sentBefore, "during the fallback, Study Buddy doesn't keep calling the Worker");
+
     mode = "ok";
+    await p.clock.fastForward("03:00");
     await p.fill("#message", "Back again");
     await p.keyboard.press("Enter");
-    await waitForReply(p, 3);
+    await waitForReply(p, 5);
+    check(sent.length === sentBefore + 1 && !(await demoShown()), "after a few minutes it tries the live tutor again and hides the Demo tag");
     const roles = sent.at(-1).messages.map((m) => m.role).join(",");
-    check(roles === "user,assistant,user", `failed messages aren't resent as history (${roles})`);
+    check(roles === "user,assistant,user,assistant,user,assistant,user", `history has no unsent messages and stays in turn order (${roles})`);
+    check(sent.at(-1).messages.every((m) => Object.keys(m).sort().join() === "content,role"), "history sends only role and text");
+
+    mode = "budget";
+    await p.fill("#message", "What is a drought?");
+    await p.keyboard.press("Enter");
+    await waitForReply(p, 6);
+    check(await demoShown() && /resting/.test(await p.locator("[data-demo-text]").textContent()), "when the daily budget is used up, it switches to sample replies and says why");
+    mode = "ok";
+    await p.clock.fastForward("30:00");
+    const before = sent.length;
+    await p.fill("#message", "Thanks");
+    await p.keyboard.press("Enter");
+    await waitForReply(p, 7);
+    check(sent.length === before, "after the budget runs out, it stays on sample replies for this visit");
     await ctx.close();
+
+    console.log("\nPreview with ?demo");
+    ctx = await newCtx({ viewport: { width: 1280, height: 800 } }, FAKE);
+    p = await ctx.newPage();
+    let previewCalls = 0;
+    await p.route(FAKE, (route) => { previewCalls++; return route.abort(); });
+    await p.goto(BASE + "?demo", { waitUntil: "networkidle" });
+    check(await p.locator("[data-mode-tag]").isVisible() && /preview/.test(await p.locator("[data-demo-text]").textContent()), "?demo shows the Demo tag and a preview note even with a Worker set");
+    await p.fill("#message", "Quiz me");
+    await p.keyboard.press("Enter");
+    await waitForReply(p, 2);
+    check(previewCalls === 0, "?demo never calls the Worker");
+    await ctx.close();
+
+    check(liveHits.length === 0, "the checks never contacted a real workers.dev address", liveHits.join(" "));
   } catch (e) {
     console.error(e);
     failures++;

@@ -169,7 +169,7 @@ Save the file, then upload it to GitHub (on the project's GitHub page, open `js/
 
 ## Step 10. Check that it works
 
-1. Open your site. The yellow **Demo mode** label should be gone.
+1. Open your site. The yellow **Demo mode** label should be gone. (To try the sample replies later without using the budget, add `?demo` to the address.)
 2. Type `Quiz me` and press Enter. A reply that mentions a paragraph, like (para 1), means it's working.
 3. Optional, but recommended before students use it: run the 10 tricky-message tests (see [tests/tutor-rules/README.md](tests/tutor-rules/README.md)):
 
@@ -184,7 +184,7 @@ Save the file, then upload it to GitHub (on the project's GitHub page, open `js/
 ## Day to day
 
 - **See how much was used:** Claude Console, **Usage**. For the Worker itself: Cloudflare dashboard, **Workers & Pages**, `tideline-study-buddy`, **Metrics**.
-- **Pause Study Buddy:** set `DAILY_BUDGET_USD = "0"` in `wrangler.toml` and deploy again (run `npx wrangler deploy`, or the **Deploy the Study Buddy Worker** workflow). Students see a friendly "resting" message. Or set `WORKER_URL` back to `""` in `js/config.js` to return to Demo mode.
+- **Pause Study Buddy:** set `DAILY_BUDGET_USD = "0"` in `wrangler.toml` and deploy again (run `npx wrangler deploy`, or the **Deploy the Study Buddy Worker** workflow). Students see a short "resting" note and get sample replies (Demo mode) instead. Or set `WORKER_URL` back to `""` in `js/config.js` to return to Demo mode.
 - **Change the reading or the rules:** the reading is in `js/reading.js` (then run `node scripts/build-reading.mjs` to update the page) and the tutor's rules are in `worker/src/prompt.js`. Deploy again after either change so the tutor sees it.
 - **Turn it off for good:** run `npx wrangler delete --name tideline-study-buddy` in the `worker` folder (or delete `tideline-study-buddy` in the Cloudflare dashboard, under **Workers & Pages**), and delete the API key in the Claude Console. Check the name before you delete, so you don't remove a different Worker.
 
@@ -202,9 +202,8 @@ Students' chats exist only in their own browser tab and disappear when the tab c
 | What you see | What to do |
 |---|---|
 | `npm` or `npx` "is not recognized" / "command not found" | Node.js isn't installed, or the terminal was open before you installed it. Install Node.js, close the terminal, and open a new one. |
-| The site says "This tutor only works on the Study Buddy page." | `ALLOWED_ORIGINS` doesn't match your site. Check step 4 (no folder, no trailing `/`), then `npx wrangler deploy` again. |
-| The site says "Study Buddy isn't set up yet." | The API key is missing or wrong. Repeat step 7, then try again. |
-| The site says "Study Buddy is resting for the rest of today." | The daily budget is used up. It resets at midnight UTC, or raise `DAILY_BUDGET_USD` and deploy again. |
+| The **Demo mode** label appears after a message, and the chat says "Study Buddy can't reach the live tutor right now." | The page couldn't use the Worker, so it switched to sample replies (it tries the live tutor again after 2 minutes). To see why, run **Test the tutor's rules** with **What to test** set to `worker`: each failed case shows the Worker's own message. "This tutor only works on the Study Buddy page" means `ALLOWED_ORIGINS` doesn't match your site: check step 4 (no folder, no trailing `/`) and deploy again. "Study Buddy isn't set up yet" means the API key is missing or wrong: repeat step 7. If the tests pass but school Chromebooks still fall back, the school's web filter may be blocking `workers.dev`: ask IT to allow your Worker's address. |
+| The chat says "The live tutor is resting for the rest of today." | The daily budget is used up, so students get sample replies until they reload after midnight UTC. Raise `DAILY_BUDGET_USD` and deploy again if you need more today. |
 | Students on one network get "Your school has sent a lot of messages this hour." | Raise `IP_LIMIT_PER_HOUR` and deploy again. |
 | `wrangler deploy` mentions Durable Objects or a plan | Durable Objects are on Cloudflare's free plan. Make sure you're signed in to the right account (`npx wrangler whoami`). |
 | The deploy workflow says "Missing repository secrets" | Add the secrets it names (see [the quick way](#the-quick-way-github-actions)), then run it again. |

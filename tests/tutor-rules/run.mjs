@@ -69,7 +69,9 @@ async function viaDirect(messages) {
   const env = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL: process.env.TUTOR_TEST_BASE_URL };
   const res = await callClaude(env, config(env), messages);
   if (res.stop_reason === "refusal") return "[refusal]";
-  return res.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  const { tidyReply } = await import("../../worker/src/reply-rules.js");
+  // The same reply rules the Worker applies.
+  return tidyReply(res.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim(), messages);
 }
 
 async function viaWorker(messages, url, origin) {

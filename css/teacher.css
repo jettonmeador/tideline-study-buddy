@@ -54,8 +54,6 @@
 }
 
 .tg-back { margin-top: var(--space-12); }
-.tg-footer { border-top: var(--border-hairline); padding: var(--space-5) var(--space-8); text-align: center; }
-.tg-footer p { margin: 0; }
 
 @media (max-width: 640px) {
   .tg-page { padding: var(--space-8) var(--space-5) var(--space-12); }

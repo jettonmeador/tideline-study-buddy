@@ -17,7 +17,10 @@ function markup(text) {
       const k = (key || shown).toLowerCase();
       if (!GLOSSARY[k]) throw new Error(`No glossary entry for "${k}"`);
       return `<button type="button" class="sb-term" data-term="${esc(k)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">${shown}</button>`;
-    });
+    })
+    // Keep quote marks and punctuation on the same line as a bold word.
+    .replace(/(&quot;)?(<button [^>]*>[^<]*<\/button>)((?:[.,;:!?]|&quot;)+)?/g, (m, before, btn, after) =>
+      before || after ? `<span class="sb-nowrap">${before || ""}${btn}${after || ""}</span>` : btn);
 }
 
 export function paragraphsHtml(indent = "          ") {

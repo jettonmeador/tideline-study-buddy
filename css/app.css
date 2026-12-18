@@ -19,7 +19,7 @@
   /* A fixed-height app: the reading and the tutor each scroll on their own,
      so the message box is always on screen. */
   body.tl-base { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  .tl-nav { flex: none; }
+  .tl-nav, .sb-site-footer { flex: none; }
   .sb-layout {
     flex: 1 1 auto; min-height: 0;
     display: grid;
@@ -37,8 +37,11 @@
   .tl-base .sb-back { right: auto; left: var(--space-4); }
 }
 
-/* Short laptop screens: give the conversation more room */
-@media (min-width: 960px) and (min-height: 560px) and (max-height: 760px) {
+/* Short laptop screens (most Chromebooks): give the reading and the
+   conversation more room */
+@media (min-width: 960px) and (min-height: 560px) and (max-height: 800px) {
+  .sb-art { height: var(--hero-height-phone); }
+  .sb-reading__body { padding-top: var(--space-8); }
   .sb-starters__tip { display: none; }
   .sb-tutor__head { padding-top: var(--space-3); }
   .sb-compose { padding-bottom: var(--space-3); }
@@ -100,6 +103,7 @@
 .sb-tools__hint { flex: 1 1 auto; }
 .sb-tools__hint strong { color: var(--color-text); }
 .sb-para__text[hidden] { display: none; }
+.sb-nowrap { white-space: nowrap; }
 
 /* Bold, tappable words */
 .sb-term {
@@ -195,6 +199,10 @@
 .sb-msg--notice .sb-msg__who { color: var(--color-error); }
 .sb-msg--notice .sb-msg__who svg { width: var(--icon-sm); height: var(--icon-sm); }
 .sb-msg__demo { font-weight: var(--weight-regular); }
+.sb-msg--status { max-width: 100%; }
+.sb-msg--status .sb-msg__who { color: var(--color-text); }
+.sb-msg--status .sb-msg__who svg { width: var(--icon-sm); height: var(--icon-sm); }
+.sb-msg--status .sb-msg__text { background: var(--color-highlight-bg); border: var(--border-hairline); border-left: var(--rule-accent-height) solid var(--color-text); font-size: var(--text-sm); }
 
 .sb-cite {
   font-weight: var(--weight-semibold);
@@ -239,10 +247,6 @@
 /* Floating "Back to Study Buddy" link after jumping to a cited paragraph */
 .sb-back { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 5; border-color: var(--color-surface); }
 .sb-back[hidden] { display: none; }
-
-/* ---------- Footer -------------------------------------------------------- */
-.sb-footer { border-top: var(--border-hairline); padding: var(--space-5) var(--space-8); text-align: center; }
-.sb-footer p { margin: 0; }
 
 /* ---------- Illustration (inline SVG, brand colors only) ------------------ */
 .art-sky { fill: var(--tl-teal-tint); }
@@ -313,7 +317,6 @@
   .sb-tutor__head, .sb-compose { padding-inline: var(--space-4); }
   .sb-log { padding-inline: var(--space-4); }
   .sb-msg { max-width: 100%; }
-  .sb-footer { padding-inline: var(--space-5); }
   /* The word card becomes a sheet along the bottom of the screen */
   .tl-base .sb-term-card { left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 0; border-inline: 0; border-bottom: 0; padding-bottom: var(--space-5); }
 }
