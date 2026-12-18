@@ -26,9 +26,9 @@ An AI study partner for grade 8 social studies, from Tideline Learning Studio. S
 | `js/mock.js` | Demo mode replies |
 | `js/config.js` | `WORKER_URL`: the Worker's /chat address (empty means Demo mode) |
 | `worker/` | Cloudflare Worker `tideline-study-buddy`: holds the API key, adds the tutor rules, enforces limits and the daily budget |
-| `worker/src/prompt.js` | The tutor's rules (system prompt): judgment |
+| `worker/src/prompt.js` | The tutor's rules (system prompt): judgment, such as ending every reply with a guiding question |
 | `worker/src/reply-rules.js` | Rules enforced in code on every reply: (para N) citations, and no names or schools repeated back |
-| `tests/tutor-rules/` | 10 tricky student messages and the behavior expected for each |
+| `tests/tutor-rules/` | 10 tricky student messages and the behavior expected for each, plus real replies saved from live runs (`checks.test.mjs`) |
 | `tests/reading/` | Easier reading keeps every key fact, number, and date, with the same paragraph numbers |
 | `tests/demo/` | Demo mode handles every starter for every paragraph, every bold word, off-topic messages, and short ones like "idk" or "ok" |
 | `scripts/check-project.cjs` | The project check run by `npm run check` (see TEST-PLAN.md) |

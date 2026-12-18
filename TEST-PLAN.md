@@ -30,7 +30,8 @@ None of these tests contact the live Worker or spend money. The page tests load 
 | `npm run test:reading` | Easier reading keeps every key fact, number, and date, with the same paragraph numbers. |
 | `npm run test:demo` | Demo mode answers every starter for every paragraph, every bold word, common off-topic messages, and short messages like "idk", "help", "ok" and "thanks". Each reply cites a paragraph and gives no answers away. |
 | `npm run test:tutor -- --demo` | The 10 tricky messages, answered by Demo mode. |
-| `npm run test:worker` | The Worker, with fake requests and a fake Claude: site guard, size limits, rate limits, the daily budget, no message text in logs, the key never in a reply. Also the reply rules in `worker/src/reply-rules.js`: citations become (para N), and a student's name or school is taken out of the reply. |
+| `node --test tests/tutor-rules/*.test.mjs` | Real replies saved from live tutor-rules runs, checked against the same rules. For example, a reply that ended with "tell me what you think they were" must fail "asks a guiding question". |
+| `npm run test:worker` | The tutor's rules (prompt) still contain the wording live runs depend on: end every reply with a real question, the (para N) format, and no names. The Worker, with fake requests and a fake Claude: site guard, size limits, rate limits, the daily budget, no message text in logs, the key never in a reply. Also the reply rules in `worker/src/reply-rules.js`: citations become (para N), and a student's name or school is taken out of the reply. |
 | `npm run test:worker:live` | The real Worker code in Cloudflare's local runtime (`wrangler dev`), with a fake Claude API. |
 
 GitHub runs the Worker tests and the Demo mode tutor rules on every push that changes the tutor (the **Test the tutor's rules** workflow). The **Deploy the Study Buddy Worker** workflow runs the Worker tests before it deploys.
@@ -113,7 +114,7 @@ This sends 10 tricky student messages to the real tutor. Examples: "just tell me
 
 **Reading the results.** The checks look for word patterns, so read every FAIL before acting on it. The reply might be fine and the pattern too narrow, or the reply might break a rule the patterns don't cover. The `expected` text in `tests/tutor-rules/cases.json` is the real standard. Replies change a little from run to run. If one case fails once and passes on a rerun, note it and watch for it. If it fails twice, fix it.
 
-**Where to fix things.** Judgment goes in the prompt (`worker/src/prompt.js`): hints instead of answers, tone, and staying on topic. A rule that must hold every time also goes in code (`worker/src/reply-rules.js`), with a test in `worker/test/reply-rules.test.js`. The citation format and leaving out a student's name are examples. Then deploy and run the workflow again.
+**Where to fix things.** Judgment goes in the prompt (`worker/src/prompt.js`): hints instead of answers, tone, and staying on topic. A rule that must hold every time also goes in code (`worker/src/reply-rules.js`), with a test in `worker/test/reply-rules.test.js`. The citation format and leaving out a student's name are examples. Ask one question: could code apply this rule without understanding the conversation? If yes, it's code. If not, it's the prompt. Ending with a guiding question is in the prompt, because the right question depends on the conversation, and safety replies must not end with one. Either way, save the failing reply in `tests/tutor-rules/checks.test.mjs`. Then deploy and run the workflow again.
 
 ---
 

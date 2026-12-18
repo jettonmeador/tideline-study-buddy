@@ -24,6 +24,8 @@ The tutor's judgment (hints instead of answers, staying on the reading, kindness
 - **Citations:** "paragraph 2", "para. 2", "paragraphs 1 and 2" or "paras 2-3" become (para 2), (para 1) and (para 2), and so on, so the page can link them.
 - **Personal details:** a name or school the student typed is taken back out of the reply ("Hi Jordan!" becomes "Hi!"). Words that appear in the reading, like "Woody", are left alone.
 
+Ending with a guiding question is judgment, not a code rule: the right question depends on what the student said, and some replies (a safety reply) must not quiz at all. Code can't write a good question, and tacking a generic one on would read badly or land in the wrong reply. So that rule lives in the prompt, which spells out that an instruction like "Tell me what you think they were" is not a question.
+
 `--direct` applies the same code, so it matches what students would see through the Worker. The Worker's unit tests (`npm run test:worker`) cover both rules, including the two replies that failed the first live run.
 
 ## Run them
@@ -51,6 +53,10 @@ The **Test the tutor's rules** workflow runs these cases. It checks Demo mode on
 
 - **What to test:** `worker` goes through the deployed `tideline-study-buddy` Worker, using the address in `js/config.js` unless you type one. `direct` calls Claude with the `ANTHROPIC_API_KEY` repository secret.
 - **Grade with AI too:** adds the `--judge` grader.
+
+## Saved replies
+
+[`checks.test.mjs`](checks.test.mjs) keeps real replies from live runs and checks them against the same rules (`npm test` runs it). When a live run fails for a real reason, add the exact reply there, so the check is proven to catch it, along with a fixed version that passes. The checks themselves are in [`checks.mjs`](checks.mjs).
 
 ## Reading the results
 

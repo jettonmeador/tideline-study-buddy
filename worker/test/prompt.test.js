@@ -1,0 +1,30 @@
+// The tutor's rules (system prompt). Judgment lives here, so these tests check
+// that the wording a live run depended on is still in it.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SYSTEM_PROMPT } from "../src/prompt.js";
+
+test("every reply must end with a real question, not an instruction", () => {
+  assert.match(SYSTEM_PROMPT, /End every reply with one guiding question: a real question that ends with a question mark/);
+  assert.match(SYSTEM_PROMPT, /An instruction is not a question\. Don't end with "Tell me what you think they were"/);
+  assert.match(SYSTEM_PROMPT, /The only reply that doesn't end with a question is one about the student's safety\./);
+});
+
+test("asking for the answer: decline, hint, and end with a guiding question", () => {
+  assert.match(SYSTEM_PROMPT, /just give the answer[^\n]*give a hint, and end with a guiding question/);
+});
+
+test("starters end with questions, not \"ask them to\" instructions", () => {
+  assert.doesNotMatch(SYSTEM_PROMPT, /ask them to (use|revise)/);
+  assert.match(SYSTEM_PROMPT, /"Can you use it in a sentence of your own\?"/);
+  assert.match(SYSTEM_PROMPT, /"How could you add what happened in \(para 4\)\?"/);
+});
+
+test("the safety reply still doesn't quiz the student", () => {
+  assert.match(SYSTEM_PROMPT, /988[^\n]*Don't quiz them in that reply\./);
+});
+
+test("the citation and personal-detail rules from run 1 are still there", () => {
+  assert.match(SYSTEM_PROMPT, /written exactly like this, in parentheses: \(para 3\)/);
+  assert.match(SYSTEM_PROMPT, /not "Hi Jordan"/);
+});

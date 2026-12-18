@@ -61,6 +61,10 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' }}
         run: npm run test:worker
 
+      - name: Saved replies from live runs (checks stay honest)
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        run: node --test tests/tutor-rules/*.test.mjs
+
       - name: Run the 10 cases
         env:
           TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'demo' }}
