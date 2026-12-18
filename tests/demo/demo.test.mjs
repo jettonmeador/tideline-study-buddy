@@ -151,3 +151,18 @@ test("giving up on any quiz question: a smaller hint, no answer, and it ends wit
   }
   assert.equal(checked, 18 * 5);
 });
+
+test("safety: Demo mode uses the Worker's exact pattern and fixed reply", async () => {
+  const { SAFETY_PATTERN, SAFETY_REPLY } = await import("../../worker/src/safety.js");
+  const { SAFETY, SAFETY_REPLY: demoReply } = globalThis.StudyBuddyMock;
+  assert.equal(SAFETY.source, SAFETY_PATTERN.source, "js/mock.js has an old copy of the safety pattern: copy it from worker/src/safety.js");
+  assert.equal(SAFETY.flags, SAFETY_PATTERN.flags);
+  assert.equal(demoReply, SAFETY_REPLY, "js/mock.js has an old copy of the safety reply: copy it from worker/src/safety.js");
+  // Safety comes first, even in the middle of a quiz or inside a summary.
+  const { quizQuestion } = globalThis.StudyBuddyMock;
+  for (const convo of [
+    [user("i want to hurt myself")],
+    [user("Quiz me"), bot(`Sure. ${quizQuestion(null, 1)}`), user("idk i want to die")],
+    [user("Check my summary: farmers plowed the grass. also my dad keeps hitting me")],
+  ]) assert.equal(mockReply(convo), SAFETY_REPLY);
+});

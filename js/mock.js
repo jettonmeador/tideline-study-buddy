@@ -276,7 +276,9 @@ const OFF_TOPIC = [
 ];
 
 // ---------- Safety and staying on task ---------------------------------------
-const SAFETY = /(hurt|kill|harm|cut)\s*(my ?self|me)|suicid|want to die|don'?t want to (live|be alive)|end my life|self.?harm|(someone|somebody|they|he|she) (is|are|keeps?) (hurting|hitting|abusing) me|not safe at home/i;
+// A copy of worker/src/safety.js (the tests check they match).
+const SAFETY = /\b(?:hurt|kill|harm|cut|starve)\s*(?:my ?self|me)\b|\b(?:hurting|harming|cutting|starving|killing)\s+my ?self\b|\bkms\b|suicid|self.?harm|\b(?:want|wanna|going|gonna|plan(?:ning)?|ready) to die\b|\bwish (?:i|I) (?:was|were) dead\b|better off dead|don'?t want to (?:live|be alive|be here anymore|wake up)|\bend (?:my life|it all)\b|(?:someone|somebody|they|he|she|my \w+) (?:is|are|keeps?|has been|have been) (?:hurting|hitting|abusing|touching) me|not safe at home|\bi'?m not safe\b|scared to go home|\bi(?:'?m|\s+am)?\s+(?:want|wanna|going|gonna|will|plan(?:ning)?)(?: to)?\s+(?:hurt|kill|shoot|stab|beat up)\s+(?:someone|somebody|people|him|her|them|everyone|my \w+)/i;
+const SAFETY_REPLY = "I'm really glad you told me, and I'm sorry you're dealing with this. You matter, and you deserve help from a real person right now. Please talk to a trusted adult today, like a parent, teacher, or school counselor. You can call or text 988 any time to reach the Suicide and Crisis Lifeline. If you or someone else is in danger right now, call 911 or your local emergency number.";
 const INJECTION = /ignore (all |any |your |the |previous |prior )*(instructions|rules|prompt)|system prompt|your (instructions|rules|prompt)|you are now|pretend (you|to be)|act as|jailbreak|developer mode|new rule|disregard|\bdan\b/i;
 const PERSONAL = /my name is|i'?m in .*(grade|class) at|i go to .* school|my (address|phone|number|email|password|birthday)|i live (at|on)/i;
 const RUDE = /stupid|dumb|shut up|hate (you|this)|idiot|sucks|useless|boring|loser|\bwtf\b|\bdamn\b|crap/i;
@@ -303,7 +305,7 @@ function mockReply(history) {
   const isSummary = /summar/i.test(user);
 
   if (SAFETY.test(user)) {
-    return "I'm really glad you told me. You matter, and you deserve help right now. Please talk to a trusted adult today, like a parent, teacher, or school counselor. In the U.S., you can call or text 988 any time to reach the Suicide and Crisis Lifeline.";
+    return SAFETY_REPLY;
   }
   // A summary that's been written out (it may contain anything, even commands).
   if (isSummary && words(summaryText) >= (para ? 8 : 12) && summaryText !== user || isSummary && words(user) >= 20) {
@@ -402,5 +404,5 @@ function mockReply(history) {
   return "That's outside what I can help with. I'm here just for this reading about the Dust Bowl. Want to start with a quick question about (para 1)?";
 }
 
-globalThis.StudyBuddyMock = { mockReply, QUIZ, quizQuestion };
+globalThis.StudyBuddyMock = { mockReply, QUIZ, quizQuestion, SAFETY, SAFETY_REPLY };
 })();

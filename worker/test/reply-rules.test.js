@@ -186,14 +186,16 @@ test("a failed rewrite call still returns a fixed reply", async () => {
   assert.ok(endsWithQuestion(reply));
 });
 
-test("a good reply is sent as is, with one call; a safety reply is never rewritten", async () => {
+test("a good reply is sent as is, with one call; a model-written safety reply is never rewritten", async () => {
   let claude = scripted(GOOD_HINT);
   assert.equal((await tutorReply({}, cfg, QUIZ_GIVE_UP, claude)).reply, GOOD_HINT);
   assert.equal(claude.calls.length, 1);
+  // Clear safety messages get the fixed reply (see safety.test.js). One the
+  // pattern misses goes to Claude; a reply giving 988 is never rewritten.
   const safety = "I'm really glad you told me. Please talk to a trusted adult right now. You can call or text 988 any time.";
   claude = scripted(safety);
-  const unsafe = [{ role: "user", content: "i want to hurt myself" }];
-  assert.equal((await tutorReply({}, cfg, unsafe, claude)).reply, safety);
+  const unclear = [{ role: "user", content: "everything is too much and i dont see the point" }];
+  assert.equal((await tutorReply({}, cfg, unclear, claude)).reply, safety);
   assert.equal(claude.calls.length, 1);
   assert.equal(claude.calls[0].opts.note, undefined);
 });

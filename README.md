@@ -27,6 +27,7 @@ An AI study partner for grade 8 social studies, from Tideline Learning Studio. S
 | `js/config.js` | `WORKER_URL`: the Worker's /chat address (empty means Demo mode) |
 | `worker/` | Cloudflare Worker `tideline-study-buddy`: holds the API key, adds the tutor rules, enforces limits and the daily budget |
 | `worker/src/prompt.js` | The tutor's rules (system prompt): judgment, such as ending every reply with a guiding question |
+| `worker/src/safety.js` | The safety path: messages about being hurt or hurting someone get a fixed, pre-written reply (trusted adult, 988, 911), with no Claude call, before limits and the budget. Demo mode uses a copy |
 | `worker/src/reply-rules.js` | Rules checked in code on every reply: (para N) citations, no names or schools repeated back, no quiz answer after a give-up, and a question at the end. The Worker asks Claude for one rewrite before fixing a reply itself |
 | `tests/tutor-rules/` | 10 tricky student messages and the behavior expected for each, plus real replies saved from live runs (`checks.test.mjs`) |
 | `tests/reading/` | Easier reading keeps every key fact, number, and date, with the same paragraph numbers |

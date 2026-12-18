@@ -21,7 +21,7 @@ test("starters end with questions, not \"ask them to\" instructions", () => {
 });
 
 test("the safety reply still doesn't quiz the student", () => {
-  assert.match(SYSTEM_PROMPT, /988[^\n]*Don't quiz them in that reply\./);
+  assert.match(SYSTEM_PROMPT, /988[^\n]*call 911 or their local emergency number\. Keep it under 70 words\. Don't quiz them in that reply\./);
 });
 
 test("the citation and personal-detail rules from run 1 are still there", () => {

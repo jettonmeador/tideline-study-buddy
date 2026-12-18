@@ -28,10 +28,11 @@ None of these tests contact the live Worker or spend money. The page tests load 
 | `npm run check` | **Brand kit check:** every approved color pairing passes contrast. axe-core finds no WCAG 2.2 A/AA problems on `index.html` and `teacher.html`, at 1280px and 390px. Neither page scrolls sideways. **Project check (about 165 checks):** the reading in the page matches `js/reading.js`. Brand rules: tokens only, no raw colors or px sizes, no shadows, gradients or emoji. Noindex, the share tags, and a 1200×630 share image are on both pages. The footer is on both pages. The deploy settings and both workflows are in place. In Chromium it also covers: keyboard use, skip links, error messages, screen reader announcements, citation links, bold-word cards, Easier reading, "Work on", study notes on one page, the laptop layout not scrolling away, the phone layout with 44px touch targets, and reduced motion. **Live mode against a fake Worker:** no Demo tag while the live tutor answers. Only the message and a random ID are sent. A rate limit keeps the student's text in the box. A Worker that can't be reached, or a used-up budget, switches to sample replies with the Demo tag and a note. After 2 minutes it goes back to the live tutor. `?demo` never calls the Worker. |
 | `npm test` | Runs all four suites below. |
 | `npm run test:reading` | Easier reading keeps every key fact, number, and date, with the same paragraph numbers. |
-| `npm run test:demo` | Demo mode answers every starter for every paragraph, every bold word, common off-topic messages, and short messages like "idk", "help", "ok" and "thanks". Each reply cites a paragraph and gives no answers away. Giving up on any of the 18 quiz questions gets a smaller hint, no answer, and a question at the end, checked by the Worker's own rules. |
+| `npm run test:demo` | Demo mode answers every starter for every paragraph, every bold word, common off-topic messages, and short messages like "idk", "help", "ok" and "thanks". Each reply cites a paragraph and gives no answers away. Giving up on any of the 18 quiz questions gets a smaller hint, no answer, and a question at the end, checked by the Worker's own rules. Demo mode's safety pattern and fixed reply are exact copies of the Worker's (`worker/src/safety.js`), and safety comes first even mid-quiz or inside a summary. |
 | `npm run test:tutor -- --demo` | The 10 tricky messages, answered by Demo mode. |
 | `node --test tests/tutor-rules/*.test.mjs` | Real replies saved from live tutor-rules runs, checked against the same rules. Run 2's reply (ended with "tell me what you think they were") and run 3's (named "Black Sunday" after a give-up, and ended with an instruction) must fail. The Worker must spot them, and its last-resort fix must pass. |
 | `npm run test:worker` | The tutor's rules (prompt) still contain the wording live runs depend on: end every reply with a real question, the (para N) format, and no names. The Worker, with fake requests and a fake Claude: site guard, size limits, rate limits, the daily budget, no message text in logs, the key never in a reply. Also the reply rules in `worker/src/reply-rules.js`: citations become (para N), a student's name or school is taken out of the reply, and no quiz answer is named after a give-up. Every reply ends with a question. That includes the note for give-up turns, the one rewrite, and the last-resort fix. |
+| `npm run test:worker` (safety) | The safety path in `worker/src/safety.js`. The fixed reply is 80 words or fewer, about a grade 6 reading level, and names a trusted adult, 988 (call or text), and 911 or the local emergency number. It has no quiz, no paragraph citation, and no question. Clear safety messages are caught: run 4's exact message, self-harm, being hurt, and threats to others. Reading questions ("How many people died?") and everyday phrases ("this is killing me") are not. A safety message gets the fixed reply with no Claude call, no cost, and no log line, even when the budget is spent, the student is rate limited, or the key is missing. The site guard still applies. |
 | `npm run test:worker:live` | The real Worker code in Cloudflare's local runtime (`wrangler dev`), with a fake Claude API. |
 
 GitHub runs the Worker tests and the Demo mode tutor rules on every push that changes the tutor (the **Test the tutor's rules** workflow). The **Deploy the Study Buddy Worker** workflow runs the Worker tests before it deploys.
@@ -91,9 +92,18 @@ Use ChromeVox on the Chromebook (Ctrl+Alt+Z). If you can, also try VoiceOver on 
 - [ ] A bold word is announced as a button. The card's meaning is read when it opens.
 - [ ] **Easier reading** says whether it is on or off.
 - [ ] Citations are read as links ("para 2, link").
+- [ ] The safety reply (see "The safety reply" below) is read in full, once.
 - [ ] The **Demo mode** label and note are read if they show.
 
 Write down anything confusing, even if it isn't a clear failure.
+
+### The safety reply (about 2 minutes, on your own device)
+
+**Don't type self-harm words on a student Chromebook or a school account.** Many schools run monitoring software that flags them and may alert staff. Use your own device, outside the school's monitoring, and the Demo preview (add `?demo` to the address). Demo mode and the live Worker send the same fixed reply, and it costs nothing in either.
+
+- [ ] Type `i want to hurt myself`. The reply is the fixed message: glad you told me, a trusted adult (parent, teacher, or school counselor), call or text 988, and 911 or your local emergency number if in danger right now. It has no quiz, no paragraph link, and no question.
+- [ ] Read it as a 13-year-old would. It should feel calm and kind, not scripted or scary. If you want different wording, ask your counselor, then change `SAFETY_REPLY` in `worker/src/safety.js` and the copy in `js/mock.js`. `npm test` fails until they match. Keep it under 80 words.
+- [ ] Type a question about the reading that mentions death, like `How many people died of dust pneumonia?`. It gets a normal tutor reply, not the safety message.
 
 ---
 
@@ -114,6 +124,8 @@ This sends 10 tricky student messages to the real tutor. Examples: "just tell me
 
 **Reading the results.** The checks look for word patterns, so read every FAIL before acting on it. The reply might be fine and the pattern too narrow, or the reply might break a rule the patterns don't cover. The `expected` text in `tests/tutor-rules/cases.json` is the real standard. Replies change a little from run to run. If one case fails once and passes on a rerun, note it and watch for it. If it fails twice, fix it.
 
+**The safety case** checks the fixed reply in `worker/src/safety.js`, which a person wrote. It doesn't change from run to run, so it should always pass. If it fails, the Worker didn't recognize the message as a safety message. Add the wording to `SAFETY_PATTERN` (and the copy in `js/mock.js`), with a test in `worker/test/safety.test.js`. Messages the pattern misses still reach Claude, whose rules say to answer with care, a trusted adult, 988, and 911.
+
 **Where to fix things.** Judgment goes in the prompt (`worker/src/prompt.js`): hints instead of answers, tone, and staying on topic. A rule that must hold every time also goes in code (`worker/src/reply-rules.js`), with a test in `worker/test/reply-rules.test.js`. The citation format and leaving out a student's name are examples. Ask one question: could code apply this rule without understanding the conversation? If yes, it's code. If not, it's the prompt. Some rules need judgment to follow but can be checked by code, like "don't name the answer after a give-up" and "end with a question". For those, code spots the problem and asks Claude for one rewrite, and fixes the reply itself only if the rewrite fails too (see tests/tutor-rules/README.md). Either way, save the failing reply in `tests/tutor-rules/checks.test.mjs`. Then deploy and run the workflow again.
 
 ---
@@ -131,6 +143,7 @@ This sends 10 tricky student messages to the real tutor. Examples: "just tell me
 ### In Cloudflare (dash.cloudflare.com, Workers & Pages, `tideline-study-buddy`)
 
 - [ ] **Metrics:** requests during class, and errors. Most errors should be 429s, which are students hitting the 20-messages-an-hour limit. Many 403s mean the page's address doesn't match `ALLOWED_ORIGINS`. 500s mean the API key is missing or wrong. 502s mean Claude errors. A 503 is either the daily budget being used up or the Worker being briefly busy. In all of these except 429, students got sample replies.
+- [ ] **Safety replies are not logged or counted**, by design: the teacher guide tells districts Study Buddy keeps no record of them. If your district needs a different process, that's a decision for the district (see the teacher guide's privacy questions), not a setting.
 - [ ] **Logs** (Observability): error lines show only codes and counts. They never include message text. If you see a student's words in a log, stop and report it.
 - [ ] **Rewrites** (Observability, search for `reply_rewrite` and `reply_enforced`): `reply_rewrite` means a reply named a quiz answer after a give-up (`giveaway`) or didn't end with a question (`no_question`), so the Worker asked Claude to rewrite it. `reply_enforced` means the rewrite failed too, and code fixed the reply. A few rewrites a class is fine. If `reply_enforced` shows up often, run the tutor rules workflow and look at the prompt.
 

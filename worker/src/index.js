@@ -13,6 +13,7 @@
 // --------------------------------------------------------------------------
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT } from "./prompt.js";
+import { isSafetyMessage, SAFETY_REPLY } from "./safety.js";
 import { tidyReply, turnNote, replyProblems, rewriteNote, enforceReply } from "./reply-rules.js";
 
 const HOUR_MS = 3_600_000;
@@ -155,6 +156,7 @@ const REWRITE_TIMEOUT_MS = 10_000;
 
 /**
  * The tutor's reply to the conversation, with every rule applied:
+ *   0. A safety message gets the fixed reply in safety.js, with no Claude call.
  *   1. Ask Claude, with a note for this turn if the student gave up or wants the answer.
  *   2. Apply the code rules (citations, no personal details).
  *   3. If the reply names a quiz answer after a give-up, or doesn't end with a
@@ -164,6 +166,8 @@ const REWRITE_TIMEOUT_MS = 10_000;
  * Used by the Worker and by tests/tutor-rules/run.mjs --direct.
  */
 export async function tutorReply(env, cfg, messages, call = callClaude, clock = Date.now) {
+  // A safety message gets the fixed, pre-written reply, not a model-written one.
+  if (isSafetyMessage(messages)) return { reply: SAFETY_REPLY, usages: [] };
   const note = turnNote(messages);
   const started = clock();
   const first = await call(env, cfg, messages, note ? { note } : {});
@@ -237,6 +241,11 @@ export async function handleRequest(request, env, deps = {}) {
   const checked = validateMessages(body.messages, cfg);
   if (checked.error === "message_too_long") return fail(413, "message_too_long", MESSAGES.message_too_long(cfg.maxMessageChars), origin);
   if (checked.error) return fail(400, checked.error, MESSAGES[checked.error], origin);
+
+  // A safety message always gets the fixed reply: before the key check, rate
+  // limits, and the budget, so it can't be blocked, and it costs nothing.
+  // Not logged, not counted.
+  if (isSafetyMessage(checked.messages)) return json(200, { reply: SAFETY_REPLY }, origin);
 
   if (!env.ANTHROPIC_API_KEY) return fail(500, "not_configured", MESSAGES.not_configured, origin);
 
