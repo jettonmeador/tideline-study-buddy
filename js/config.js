@@ -1,0 +1,13 @@
+// Study Buddy settings.
+//
+// WORKER_URL is the web address of your Cloudflare Worker, ending in /chat.
+// Leave it empty ("") to run in Demo mode with sample replies.
+// Example: "https://study-buddy-dust-bowl.your-name.workers.dev/chat"
+// See DEPLOY.md, step 7.
+window.STUDY_BUDDY_CONFIG = {
+  WORKER_URL: "",
+
+  // Keep these in step with the Worker settings in worker/wrangler.toml.
+  MAX_MESSAGE_CHARS: 500,
+  MAX_HISTORY_MESSAGES: 12,
+};

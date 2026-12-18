@@ -1,0 +1,32 @@
+# Study Buddy Worker settings. See ../DEPLOY.md for step-by-step setup.
+name = "study-buddy-dust-bowl"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The web address of your GitHub Pages site, with no path and no trailing slash.
+# Example: "https://your-github-name.github.io". Separate several with commas.
+ALLOWED_ORIGINS = "https://jettonmeador.github.io"
+MODEL = "claude-haiku-5-5"
+MAX_MESSAGE_CHARS = "500"       # longest student message, in characters
+MAX_HISTORY_MESSAGES = "12"     # how many recent chat turns are sent to Claude
+MAX_TOKENS = "350"              # longest tutor reply, in tokens (about 250 words)
+VISITOR_LIMIT_PER_HOUR = "20"   # messages per student browser tab session per hour
+IP_LIMIT_PER_HOUR = "400"       # messages per school network per hour (backstop)
+DAILY_BUDGET_USD = "1.00"       # stop all requests once this much is spent in a day (UTC)
+PRICE_INPUT_PER_MTOK = "0.10"   # Claude Haiku 5.5 price, USD per million input tokens
+PRICE_OUTPUT_PER_MTOK = "0.50"  # Claude Haiku 5.5 price, USD per million output tokens
+
+# The API key is NOT set here. It is a secret:
+#   npx wrangler secret put ANTHROPIC_API_KEY
+
+[[durable_objects.bindings]]
+name = "GUARD"
+class_name = "Guard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Guard"]
+
+[observability]
+enabled = true

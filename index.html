@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Study Buddy: The Dust Bowl · Tideline Learning Studio</title>
+  <meta name="description" content="Read a short history of the Dust Bowl, then practice with Study Buddy, an AI tutor that quizzes you, explains words, and checks your summary.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/mock.js" defer></script>
+  <script src="js/app.js" defer></script>
+</head>
+<body class="tl-base">
+  <a class="tl-skip" href="#reading">Skip to the reading</a>
+
+  <header class="tl-nav">
+    <div class="tl-nav__inner sb-header">
+      <a class="tl-nav__brand" href="https://github.com/jettonmeador/tideline-brand-kit"><img src="assets/logo/tideline-wordmark.svg" alt="Tideline Learning Studio" width="463" height="64"></a>
+      <p class="sb-header__app"><span class="sb-header__name">Study Buddy</span> <span class="sb-header__grade">Grade 8 social studies</span></p>
+      <p class="sb-header__mode" data-mode-tag hidden><span class="tl-tag tl-tag--highlight">Demo mode</span></p>
+    </div>
+  </header>
+
+  <main id="main" class="sb-layout">
+    <article class="sb-reading" id="reading" tabindex="-1" aria-labelledby="reading-title">
+      <figure class="sb-hero">
+        <svg class="sb-art" viewBox="0 0 1200 420" role="img" aria-labelledby="art-title art-desc" preserveAspectRatio="xMaxYMid slice">
+          <title id="art-title">A plains farm under a dust cloud</title>
+          <desc id="art-desc">A small 1930s farm with a house, a barn, and a windmill stands on flat, bare fields. A huge, rolling cloud of dust moves in from the left and is about to cover the sun.</desc>
+          <rect class="art-sky" width="1200" height="420"/>
+          <circle class="art-sun" cx="1010" cy="104" r="40"/>
+          <g class="art-cloud-back">
+            <path class="art-dust-far" d="M-40 318 V128 C10 70 92 58 140 96 C168 36 262 14 318 64 C360 22 456 28 488 88 C532 56 618 70 640 122 C700 104 772 150 750 206 C806 216 846 270 806 318 Z"/>
+          </g>
+          <g class="art-cloud-front">
+            <path class="art-dust-near" d="M-40 318 V196 C14 150 98 156 124 192 C156 138 246 134 270 184 C312 146 398 156 410 206 C462 184 538 210 532 252 C586 252 630 286 604 318 Z"/>
+            <path class="art-line" d="M60 222 C96 204 132 214 146 236 M214 198 C252 184 288 196 300 222 M352 232 C390 220 428 232 436 256 M468 270 C500 262 530 272 538 292 M120 270 C150 258 184 264 196 286"/>
+          </g>
+          <path class="art-field" d="M0 312 H1200 V420 H0 Z"/>
+          <path class="art-field-near" d="M0 352 C260 344 520 348 760 342 C930 338 1080 344 1200 340 V420 H0 Z"/>
+          <path class="art-line" d="M0 312 H1200"/>
+          <path class="art-furrow" d="M40 330 C300 326 520 328 760 324 M0 370 C240 362 520 366 820 360 M120 396 C380 388 640 392 980 384 M560 410 C760 404 980 408 1200 400"/>
+          <path class="art-drift" d="M520 300 C580 296 640 304 700 298 M600 288 C650 284 690 290 730 286 M470 336 C540 332 600 340 660 334"/>
+          <g class="art-farm">
+            <path class="art-fence" d="M700 330 H1190 M700 342 H1190 M712 322 V350 M772 322 V350 M832 322 V350 M892 322 V350 M952 322 V350 M1012 322 V350 M1072 322 V350 M1132 322 V350 M1186 322 V350"/>
+            <g class="art-windmill">
+              <path class="art-line" d="M836 312 L852 196 L868 312 M842 270 H862 M846 236 H858 M838 300 L864 250 M866 300 L840 250"/>
+              <g class="art-blades">
+                <path class="art-line art-blade" d="M852 162 V218 M824 190 H880 M832 170 L872 210 M872 170 L832 210"/>
+                <circle class="art-hub" cx="852" cy="190" r="5"/>
+              </g>
+              <path class="art-vane" d="M856 190 L898 196 L904 184 Z"/>
+            </g>
+            <path class="art-house" d="M890 312 V256 H972 V312 Z"/>
+            <path class="art-roof" d="M878 260 L931 222 L984 260 Z"/>
+            <path class="art-window" d="M904 270 H924 V288 H904 Z"/>
+            <path class="art-line" d="M940 312 V278 H958 V312"/>
+            <path class="art-barn" d="M1000 312 V244 L1018 218 L1052 204 L1086 218 L1104 244 V312 Z"/>
+            <path class="art-barn-line" d="M1000 244 H1104 M1032 312 V266 H1072 V312 M1032 266 L1072 312 M1072 266 L1032 312"/>
+            <path class="art-line art-tree" d="M1150 312 V250 M1150 274 L1130 254 M1150 262 L1168 240 M1150 284 L1172 270 M1131 254 L1124 242 M1168 240 L1176 232"/>
+          </g>
+        </svg>
+      </figure>
+
+      <div class="sb-reading__body">
+        <p class="tl-overline">Grade 8 social studies · Reading</p>
+        <h1 class="tl-h2 sb-title" id="reading-title">The Dust Bowl: When the sky turned to <em>dirt</em></h1>
+        <p class="tl-lede">Read the six numbered paragraphs. Then ask Study Buddy to quiz you, explain a word, or check your summary.</p>
+        <p class="sb-jump"><a href="#tutor">Go to Study Buddy</a></p>
+
+        <div class="sb-paras">
+          <!-- PARAGRAPHS:START (generated from js/reading.js by scripts/build-reading.mjs) -->
+          <p class="sb-para" id="para-1" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>1</span> <span class="sb-para__text">In the 1930s, a large part of the southern Great Plains became known as the Dust Bowl. The worst-hit area included the panhandles of Oklahoma and Texas and parts of Kansas, Colorado, and New Mexico. This is flat, windy country where rain is never certain. For most of the decade, drought dried out the land, and strong winds picked up loose soil and carried it away. The Dust Bowl happened during the Great Depression, so many families faced two disasters at once: they had little money, and their crops would not grow.</span></p>
+          <p class="sb-para" id="para-2" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>2</span> <span class="sb-para__text">The trouble started years before the dust. For thousands of years, thick prairie grasses covered the Plains. Their deep roots held the soil in place, even in dry years. In the early 1900s, farmers began plowing up that grass to plant wheat. During and after World War I, wheat sold for high prices, and new gasoline tractors let farmers plow much more land than before. Historians call this the "Great Plow-Up." In rainy years, the wheat grew well. But the plowing left the soil with nothing to hold it down.</span></p>
+          <p class="sb-para" id="para-3" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>3</span> <span class="sb-para__text">Then the rain stopped. Drought ruined the wheat crop in 1931, and dust storms began in early 1932. With the grass gone and the wheat dead, bare fields dried into fine powder. People called the biggest storms "black blizzards" because the dust could turn day into night. In May 1934, one storm carried Plains dust all the way to Washington, D.C., and New York City, and it dropped grit on ships far out in the Atlantic Ocean.</span></p>
+          <p class="sb-para" id="para-4" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>4</span> <span class="sb-para__text">The worst storm came on April 14, 1935, a day remembered as "Black Sunday." A huge wall of dust rolled across the Plains, and some people said they could not see their own hands. After the storm, a news story by reporter Robert Geiger used the words "dust bowl," and the name stuck. Daily life became a constant fight against dust. Families hung wet sheets over doors and windows and stuffed rags into cracks, but dust still got into food, beds, and lungs. Many people became sick with a lung illness called "dust pneumonia," and many cattle and crops died.</span></p>
+          <p class="sb-para" id="para-5" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>5</span> <span class="sb-para__text">Many families held on and stayed on their farms. Others decided they had to leave. Historians' counts differ, but a common estimate is that about 2.5 million people moved out of the Plains states by 1940, and around 200,000 of them went to California to look for work. Migrants were often called "Okies," even if they came from another state. In California, many found low pay, crowded camps, and people who did not want them there. Writers and musicians told their stories, such as John Steinbeck in his novel <cite>The Grapes of Wrath</cite> (1939) and Woody Guthrie in his songs.</span></p>
+          <p class="sb-para" id="para-6" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>6</span> <span class="sb-para__text">The government stepped in. Soil scientist Hugh Hammond Bennett warned Congress that the nation was losing its soil. In the spring of 1935, while he was speaking to lawmakers, a dust storm from the Plains darkened the sky over Washington, D.C. On April 27, 1935, President Franklin D. Roosevelt signed a law that created the Soil Conservation Service. Government programs taught farmers, and sometimes paid them, to protect the soil: plowing along the curves of the land, rotating crops, and letting some fields go back to grass. From 1935 to 1942, workers also planted more than 220 million trees in long rows called shelterbelts to slow the wind. When more normal rain returned around 1939 and 1940, the land began to recover. The Dust Bowl left a lasting lesson: the way people treat the land can turn a natural drought into a human disaster.</span></p>          <!-- PARAGRAPHS:END -->
+        </div>
+
+        <details class="sb-sources">
+          <summary>Sources for this reading</summary>
+          <p class="tl-small">Written for grade 8 by Tideline Learning Studio. Facts were checked against these sources in December 2026. Where sources give different numbers, the reading says so.</p>
+          <ol class="sb-sources__list">
+            <!-- SOURCES:START (generated from js/reading.js by scripts/build-reading.mjs) -->
+            <li><a href="https://www.weather.gov/oun/events-19350414">National Weather Service (NOAA), "The Black Sunday Dust Storm of April 14, 1935"</a></li>
+            <li><a href="https://www.pbs.org/wgbh/americanexperience/features/dust-bowl-black-sunday/">PBS American Experience, "Surviving the Dust Bowl": "Black Sunday", "Mass Exodus from the Plains", and "Hugh Hammond Bennett"</a></li>
+            <li><a href="https://www.nrcs.usda.gov/about/history/brief-history-nrcs">USDA Natural Resources Conservation Service, "A Brief History of NRCS" and "Hugh Hammond Bennett"</a></li>
+            <li><a href="https://blogs.loc.gov/maps/2023/12/climate-migrants-of-the-1930s-dust-bowl/">Library of Congress, Worlds Revealed blog, "Climate Migrants of the 1930s Dust Bowl" (2023)</a></li>
+            <li><a href="https://www.fs.usda.gov/nrs/highlights/2018/307">USDA Forest Service, Northern Research Station, research highlight on the Prairie States Forestry Project (2018)</a></li>
+            <li><a href="https://drought.unl.edu/dustbowl/">National Drought Mitigation Center, University of Nebraska–Lincoln, "The Dust Bowl"</a></li>            <!-- SOURCES:END -->
+          </ol>
+        </details>
+      </div>
+      <footer class="sb-footer">
+        <p class="tl-caption">Study Buddy: The Dust Bowl · A Tideline Learning Studio sample · Milestone 1 preview</p>
+      </footer>
+    </article>
+
+    <section class="sb-tutor" id="tutor" tabindex="-1" aria-labelledby="tutor-title">
+      <div class="sb-tutor__head">
+        <h2 class="tl-h4 sb-tutor__title" id="tutor-title">Ask Study Buddy</h2>
+        <button type="button" class="tl-btn tl-btn--text tl-btn--sm" data-clear>Clear chat</button>
+      </div>
+
+      <div class="sb-log" tabindex="0" aria-label="Conversation with Study Buddy" data-log>
+        <details class="sb-about" open>
+          <summary>About Study Buddy</summary>
+          <ul class="sb-about__list">
+            <li>Study Buddy is an AI tutor, not a person. It only knows this reading.</li>
+            <li>It asks questions to help you think instead of giving answers. It can make mistakes, so check the paragraph it points to.</li>
+            <li>Don't share personal details. Nothing is saved, and the chat clears when you close this tab.</li>
+          </ul>
+        </details>
+
+        <div class="tl-callout tl-callout--tip sb-demo" data-demo-note hidden>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>
+          <p class="tl-callout__title">Demo mode</p>
+          <p class="tl-callout__body">Study Buddy isn't connected yet, so you'll see sample replies. They show how the tutor works but won't always fit your question.</p>
+        </div>
+        <ol class="sb-messages" data-messages>
+          <li class="sb-msg sb-msg--tutor" data-greeting>
+            <p class="sb-msg__who">Study Buddy</p>
+            <p class="sb-msg__text">Hi. I'm Study Buddy. Ask me anything about the Dust Bowl reading, or pick a starter below.</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="sb-compose">
+        <div class="sb-starters" role="group" aria-labelledby="starters-label">
+          <p class="sb-starters__label" id="starters-label">Starters</p>
+          <div class="sb-starters__buttons">
+            <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm" data-starter="quiz">Quiz me</button>
+            <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm" data-starter="word">Explain a word</button>
+            <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm" data-starter="summary">Check my summary</button>
+          </div>
+          <p class="tl-hint sb-starters__tip">Tip: type a word or your summary in the box first, then pick a starter.</p>
+        </div>
+
+        <form class="sb-form" data-form novalidate>
+          <label class="tl-label" for="message">Your message</label>
+          <div class="sb-form__row">
+            <textarea class="tl-textarea sb-input" id="message" name="message" rows="1" maxlength="500" aria-describedby="message-hint" autocomplete="off" data-input></textarea>
+            <button type="submit" class="tl-btn tl-btn--primary sb-send" data-send>
+              Send
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5"/></svg>
+            </button>
+          </div>
+          <div class="sb-form__foot">
+            <p class="tl-hint" id="message-hint">Enter sends. Shift + Enter adds a new line.</p>
+            <p class="tl-hint sb-count" data-count>0 / 500</p>
+          </div>
+          <p class="tl-error-msg" id="message-error" data-error hidden>
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4M8 11v.1"/></svg>
+            <span data-error-text>Type a message first.</span>
+          </p>
+        </form>
+      </div>
+
+      <div class="tl-visually-hidden" aria-live="polite" aria-atomic="true" data-announce></div>
+    </section>
+  </main>
+
+</body>
+</html>
