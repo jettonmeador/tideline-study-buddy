@@ -13,7 +13,7 @@
 // --------------------------------------------------------------------------
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT } from "./prompt.js";
-import { tidyReply } from "./reply-rules.js";
+import { tidyReply, turnNote, replyProblems, rewriteNote, enforceReply } from "./reply-rules.js";
 
 const HOUR_MS = 3_600_000;
 const MAX_BODY_BYTES = 24_000;
@@ -122,15 +122,20 @@ export function actualMicros(usage, cfg) {
     + (usage.output_tokens || 0) * cfg.priceOut;
 }
 
-/** The one Claude call. Replaced by a fake in tests. */
-export async function callClaude(env, cfg, messages) {
+/**
+ * One Claude call. Replaced by a fake in tests.
+ * opts.note: extra rules for this one reply, sent after the (cached) tutor rules.
+ */
+export async function callClaude(env, cfg, messages, opts = {}) {
   const client = new Anthropic({
     apiKey: env.ANTHROPIC_API_KEY,
     // ANTHROPIC_BASE_URL is only set for local testing with a fake API.
     baseURL: env.ANTHROPIC_BASE_URL || "https://api.anthropic.com",
-    maxRetries: 1,
-    timeout: 25_000,
+    maxRetries: opts.maxRetries ?? 1,
+    timeout: opts.timeout ?? 25_000,
   });
+  const system = [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }];
+  if (opts.note) system.push({ type: "text", text: opts.note });
   return client.messages.create({
     model: cfg.model,
     max_tokens: cfg.maxTokens,
@@ -138,10 +143,59 @@ export async function callClaude(env, cfg, messages) {
     // cheap, and inside the max_tokens cap.
     thinking: { type: "disabled" },
     output_config: { effort: "low" },
-    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    system,
     messages,
   });
 }
+
+// A rewrite only happens if the first reply came back quickly, so the student
+// isn't kept waiting (the page gives up after 30 seconds).
+const REWRITE_IF_UNDER_MS = 8_000;
+const REWRITE_TIMEOUT_MS = 10_000;
+
+/**
+ * The tutor's reply to the conversation, with every rule applied:
+ *   1. Ask Claude, with a note for this turn if the student gave up or wants the answer.
+ *   2. Apply the code rules (citations, no personal details).
+ *   3. If the reply names a quiz answer after a give-up, or doesn't end with a
+ *      question, ask Claude once to rewrite it.
+ *   4. If it still breaks those rules, fix it in code (enforceReply).
+ * Returns { reply, usages } so the caller can count the cost of every call.
+ * Used by the Worker and by tests/tutor-rules/run.mjs --direct.
+ */
+export async function tutorReply(env, cfg, messages, call = callClaude, clock = Date.now) {
+  const note = turnNote(messages);
+  const started = clock();
+  const first = await call(env, cfg, messages, note ? { note } : {});
+  const usages = [first.usage];
+  if (!first || first.stop_reason === "refusal" || !textOf(first)) return { reply: replyText(first), usages };
+  let reply = tidyReply(textOf(first), messages);
+  let problems = replyProblems(reply, messages);
+  if (!problems.length) return { reply, usages };
+
+  // Log only the kinds of problem, never the text.
+  console.log("reply_rewrite", problems.map((p) => p.kind).join("+"));
+  if (clock() - started < REWRITE_IF_UNDER_MS) {
+    try {
+      const fix = [note, rewriteNote(reply, problems)].filter(Boolean).join("\n\n");
+      const second = await call(env, cfg, messages, { note: fix, timeout: REWRITE_TIMEOUT_MS, maxRetries: 0 });
+      usages.push(second.usage);
+      if (second && second.stop_reason !== "refusal" && textOf(second)) {
+        reply = tidyReply(textOf(second), messages);
+        problems = replyProblems(reply, messages);
+      }
+    } catch (err) {
+      console.log("reply_rewrite_failed", err?.status || "", err?.name || "Error");
+    }
+  }
+  if (problems.length) {
+    console.log("reply_enforced", problems.map((p) => p.kind).join("+"));
+    reply = enforceReply(reply, messages);
+  }
+  return { reply, usages };
+}
+
+const textOf = (res) => (res?.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
 
 function replyText(res) {
   if (!res || res.stop_reason === "refusal") return MESSAGES.refusal;
@@ -189,7 +243,8 @@ export async function handleRequest(request, env, deps = {}) {
   // 3 + 4. Rate limits and the daily budget, held in one Durable Object so
   // every copy of the Worker sees the same counts.
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const worst = worstCaseMicros(checked.messages, cfg);
+  // Room for the reply plus one rewrite (see tutorReply); the actual cost is settled after.
+  const worst = 2 * worstCaseMicros(checked.messages, cfg);
   const reservation = await guardCall(env, "reserve", {
     now,
     visitorKey: await sha256("v:" + visitorId),
@@ -209,9 +264,10 @@ export async function handleRequest(request, env, deps = {}) {
 
   // 5. Ask Claude.
   try {
-    const res = await call(env, cfg, checked.messages);
-    await guardCall(env, "settle", { ticket: reservation.ticket, actual: actualMicros(res.usage, cfg) });
-    return json(200, { reply: tidyReply(replyText(res), checked.messages), remaining: reservation.remaining }, origin);
+    const { reply, usages } = await tutorReply(env, cfg, checked.messages, call);
+    const actual = usages.reduce((sum, u) => sum + actualMicros(u, cfg), 0);
+    await guardCall(env, "settle", { ticket: reservation.ticket, actual });
+    return json(200, { reply, remaining: reservation.remaining }, origin);
   } catch (err) {
     await guardCall(env, "release", { ticket: reservation.ticket });
     // Log the kind of error only, never the student's message.

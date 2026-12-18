@@ -140,7 +140,7 @@ test("one network (IP address) has a backstop limit, even with new visitor IDs",
 
 test("all requests stop once the daily budget is reached, and never overshoot it", async () => {
   let now = T0;
-  const budgetUsd = 0.001; // 1,000 micro-dollars: room for a handful of messages
+  const budgetUsd = 0.002; // 2,000 micro-dollars: room for a handful of messages (each reserves room for a rewrite)
   const { env, guard } = makeEnv({ DAILY_BUDGET_USD: String(budgetUsd), VISITOR_LIMIT_PER_HOUR: "100" });
   const claude = fakeClaude(); // each reply costs 1800*0.10 + 60*0.50 = 210 micro-dollars
   const deps = { callClaude: claude, now: () => now };

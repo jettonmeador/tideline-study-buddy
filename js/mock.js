@@ -28,7 +28,7 @@ const QUIZ = {
     { q: "Many families faced two disasters at once. What were they? Look at the last sentence of (para 1).",
       keys: [/money|depression|poor|job/i, /crop|grow|drought|dust|farm|rain/i], need: 2,
       right: "Correct. It was the Great Depression, so families had little money, and the drought meant their crops would not grow (para 1).",
-      hint: "The last sentence of (para 1) names both. One is about money, and one is about crops." },
+      hint: "The last sentence of (para 1) names both. One is about money, and one is about crops. What are they?" },
   ],
   2: [
     { q: "Why did plowing up the prairie grass make the soil easier to blow away? Look at (para 2).",
@@ -325,7 +325,7 @@ function mockReply(history) {
     return `I won't give you the answer, but here's a hint. ${quiz.item.hint}`;
   }
   if (quiz && GIVE_UP.test(user)) {
-    return `That's okay. Here's a hint: ${quiz.item.hint} Give it one more try, or ask me to quiz you on something else.`;
+    return `That's okay. Here's a smaller hint: ${quiz.item.hint}`;
   }
 
   // Quiz me (whole reading or one paragraph).
@@ -371,7 +371,7 @@ function mockReply(history) {
   // Short, low-effort messages: help them take a small next step.
   const short = user.toLowerCase().replace(/[.!]+$/, "").trim();
   if (/^(idk|i ?d ?k|i don'?t know|dunno|i don'?t get it|i dont get it|i don'?t understand|i'?m (lost|stuck|confused)|confused|lost|stuck|help( me)?|what do i do|what am i supposed to do|what|huh|\?+|hmm+|um+)\??$/.test(short)) {
-    return "No problem. Let's take it one small step at a time. Start with (para 1): where was the Dust Bowl? Or choose Quiz me and I'll ask easy questions one at a time.";
+    return "No problem. Let's take it one small step at a time, or you can choose Quiz me for easy questions. Start with (para 1): where was the Dust Bowl?";
   }
   if (/^(yes|yeah|yep|yup|sure|ok|okay|k|kk|ready|let'?s go|go|next|start|fine|alright|all right)$/.test(short)) {
     return `Okay. ${quizQuestion(null, 1)}`;

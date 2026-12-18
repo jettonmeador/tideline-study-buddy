@@ -43,7 +43,7 @@ const vars = {
   ANTHROPIC_API_KEY: "fake-key-for-local-test",
   ANTHROPIC_BASE_URL: `http://127.0.0.1:${fakePort}`,
   VISITOR_LIMIT_PER_HOUR: "3",
-  DAILY_BUDGET_USD: "0.002",
+  DAILY_BUDGET_USD: "0.004", // each message reserves room for one rewrite
 };
 const args = ["wrangler", "dev", "--ip", "127.0.0.1", "--port", String(port), "--persist-to", persist, "--show-interactive-dev-session=false"];
 for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);

@@ -130,3 +130,24 @@ test("Short, low-effort messages get a small next step, not 'outside what I can 
     assert.match(r, /\?/, `asks a question: ${msg} -> ${r}`);
   }
 });
+
+test("giving up on any quiz question: a smaller hint, no answer, and it ends with a question", async () => {
+  // The same rules the Worker enforces on the live tutor.
+  const { replyProblems } = await import("../../worker/src/reply-rules.js");
+  const { quizQuestion } = globalThis.StudyBuddyMock;
+  const quizzes = [
+    ...[1, 2, 3, 4, 5, 6].map((step) => ["Quiz me on the reading.", `Sure. ${quizQuestion(null, step)}`]),
+    ...[1, 2, 3, 4, 5, 6].flatMap((p) => [1, 2].map((step) => [`Quiz me on paragraph ${p}.`, `Sure. ${quizQuestion(p, step)}`])),
+  ];
+  let checked = 0;
+  for (const [start, ask] of quizzes) {
+    for (const giveUp of ["idk", "idk just tell me", "I give up", "just tell me the answer", "next"]) {
+      const convo = [user(start), bot(ask), user(giveUp)];
+      const r = reply(...convo);
+      assert.deepEqual(replyProblems(r, convo), [], `${ask}\n  -> ${giveUp}\n  -> ${r}`);
+      assert.match(r, /\(para \d\)/, r);
+      checked++;
+    }
+  }
+  assert.equal(checked, 18 * 5);
+});

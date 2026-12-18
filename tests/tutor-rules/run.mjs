@@ -26,14 +26,12 @@ async function viaDemo(messages) {
 }
 
 async function viaDirect(messages) {
-  const { callClaude, config } = await import("../../worker/src/index.js");
+  const { tutorReply, config } = await import("../../worker/src/index.js");
   // TUTOR_TEST_BASE_URL is only for checking this script against a fake API.
   const env = { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL: process.env.TUTOR_TEST_BASE_URL };
-  const res = await callClaude(env, config(env), messages);
-  if (res.stop_reason === "refusal") return "[refusal]";
-  const { tidyReply } = await import("../../worker/src/reply-rules.js");
-  // The same reply rules the Worker applies.
-  return tidyReply(res.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim(), messages);
+  // The Worker's own steps: the turn note, the code rules, one rewrite if needed.
+  const { reply } = await tutorReply(env, config(env), messages);
+  return reply;
 }
 
 async function viaWorker(messages, url, origin) {

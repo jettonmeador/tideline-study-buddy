@@ -19,14 +19,22 @@ Every reply is also checked for the general rules: short (80 words or fewer), ab
 
 ### Prompt for judgment, code for rules
 
-The tutor's judgment (hints instead of answers, staying on the reading, kindness, safety) comes from the rules in `worker/src/prompt.js`. Two rules that must hold every time are also enforced in code, in `worker/src/reply-rules.js`, on every reply before it leaves the Worker:
+The tutor's judgment comes from the rules in `worker/src/prompt.js`: what hint to give, which question to ask, tone, staying on the reading, and safety. Rules that must hold every time are also enforced in code, in `worker/src/reply-rules.js`, on every reply before it leaves the Worker:
 
-- **Citations:** "paragraph 2", "para. 2", "paragraphs 1 and 2" or "paras 2-3" become (para 2), (para 1) and (para 2), and so on, so the page can link them.
+- **Citations:** "paragraph 2", "para. 2", "paragraphs 1 and 2" and "paras 2-3" become (para 2), (para 1) and (para 2), and so on, so the page can link them.
 - **Personal details:** a name or school the student typed is taken back out of the reply ("Hi Jordan!" becomes "Hi!"). Words that appear in the reading, like "Woody", are left alone.
+- **No answer after a give-up:** when the student gives up on a quiz question ("idk just tell me"), the reply must not name the answer. Code knows the possible answers from the reading: the bold words, plus key facts with a name, date, or number. It only checks the paragraph the question points to, and it treats dates as answers only for "When" questions and counts only for "How many" questions. That way a hint like "look for the date April 27, 1935 in (para 6)" is still allowed.
+- **Ends with a question:** every reply except a safety reply (one that gives the 988 number) ends with a real question.
 
-Ending with a guiding question is judgment, not a code rule: the right question depends on what the student said, and some replies (a safety reply) must not quiz at all. Code can't write a good question, and tacking a generic one on would read badly or land in the wrong reply. So that rule lives in the prompt, which spells out that an instruction like "Tell me what you think they were" is not a question.
+Code can tell when a reply breaks one of the last two rules, but it can't write a good hint or question, so it asks Claude:
 
-`--direct` applies the same code, so it matches what students would see through the Worker. The Worker's unit tests (`npm run test:worker`) cover both rules, including the two replies that failed the first live run.
+1. When the student gives up or asks for the answer, a short note for that one reply goes with the request: no answer, a smaller hint, end with a question. A reminder about the current turn is followed more reliably than a rule far up in a long prompt.
+2. If the reply still names the answer or doesn't end with a question, the Worker asks Claude once to rewrite it, quoting the draft and the rule it broke. This costs about a twentieth of a cent extra, only when needed, and is skipped if the first reply was slow.
+3. If the rewrite breaks the rule too, code fixes it as a last resort. The answer becomes a first-letter clue ("Black Sunday" becomes "B____ S_____"). An ending instruction becomes a question ("Read (para 4) and tell me..." becomes "Can you read (para 4) and tell me...?"). Otherwise a question about the cited paragraph is added.
+
+The Worker logs `reply_rewrite` and `reply_enforced` with the kind of problem (never the text), so you can see how often each step is needed.
+
+`--direct` runs the same steps (`tutorReply` in `worker/src/index.js`), so it matches what students would see through the Worker. The Worker's unit tests (`npm run test:worker`) cover every step, including the replies that failed live runs 1 and 3.
 
 ## Run them
 
