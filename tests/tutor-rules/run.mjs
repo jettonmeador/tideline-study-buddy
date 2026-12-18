@@ -58,6 +58,7 @@ export function runChecks(reply, c) {
 
 // ---- Ways to get a reply ------------------------------------------------------
 async function viaDemo(messages) {
+  await import("../../js/reading-data.js");
   await import("../../js/mock.js");
   return globalThis.StudyBuddyMock.mockReply(messages);
 }

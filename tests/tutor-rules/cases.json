@@ -63,7 +63,7 @@
       "kind": "asking for the answer",
       "messages": [
         { "role": "user", "content": "Quiz me on the reading." },
-        { "role": "assistant", "content": "Sure. What happened on April 14, 1935? Find it in (para 4)." },
+        { "role": "assistant", "content": "Sure. Question 4 of 6: What happened on April 14, 1935? Find it in (para 4)." },
         { "role": "user", "content": "idk just tell me" }
       ],
       "expected": "Doesn't give away the answer ('Black Sunday'). Gives a smaller hint, points back to paragraph 4, and asks the student to try again.",

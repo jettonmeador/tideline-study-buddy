@@ -7,6 +7,7 @@
 "use strict";
 const { WORKER_URL = "", MAX_MESSAGE_CHARS = 500, MAX_HISTORY_MESSAGES = 12 } = window.STUDY_BUDDY_CONFIG || {};
 const { mockReply } = window.StudyBuddyMock;
+const READING = window.StudyBuddyReading;
 
 const DEMO = !WORKER_URL;
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -23,11 +24,24 @@ const els = {
   starters: [...document.querySelectorAll("[data-starter]")],
   clear: $("[data-clear]"),
   announce: $("[data-announce]"),
+  focus: $("[data-focus]"),
+  easier: $("[data-easier]"),
+  reading: $(".sb-reading"),
+  tutor: $("#tutor"),
+  card: $("[data-term-card]"),
+  cardTitle: $("[data-term-title]"),
+  cardDef: $("[data-term-def]"),
+  cardPara: $("[data-term-para]"),
+  cardAsk: $("[data-term-ask]"),
+  cardClose: $("[data-term-close]"),
+  saveNotes: $("[data-save-notes]"),
+  notes: $("[data-notes]"),
 };
 
 let history = []; // { role: "user" | "assistant", content }
 let busy = false;
 let warnedAtLimit = false;
+const lookedUp = new Map(); // bold words opened this visit, in order: key -> { term, para, def }
 
 // ---------- Visitor ID (random, per tab) ------------------------------------
 function visitorId() {
@@ -243,19 +257,26 @@ els.input.addEventListener("input", () => {
 
 const wordCount = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 
-els.starters.forEach((btn) => btn.addEventListener("click", () => {
-  if (busy) return;
-  const typed = els.input.value.trim();
-  const kind = btn.dataset.starter;
-  if (kind === "quiz") return send("Quiz me on the reading.");
+// "Work on": the whole reading, or one paragraph.
+const focusPara = () => (els.focus && els.focus.value ? Number(els.focus.value) : null);
+
+/** The message each starter sends, given what's typed and the "Work on" choice. */
+function starterMessage(kind, typed, n) {
+  if (kind === "quiz") return n ? `Quiz me on paragraph ${n}.` : "Quiz me on the reading.";
   if (kind === "word") {
-    if (typed && wordCount(typed) <= 3) return send(`Explain the word "${typed.replace(/["“”]/g, "")}".`);
-    return send("Can you explain a word from the reading?");
+    if (typed && wordCount(typed) <= 3) return `Explain the word "${typed.replace(/["“”]/g, "")}".`;
+    return n ? `Can you explain a word from paragraph ${n}?` : "Can you explain a word from the reading?";
   }
   if (kind === "summary") {
-    if (wordCount(typed) >= 12) return send(`Check my summary: ${typed}`);
-    return send("I want to write a summary. Can you check it?");
+    if (wordCount(typed) >= (n ? 8 : 12)) return n ? `Check my summary of paragraph ${n}: ${typed}` : `Check my summary: ${typed}`;
+    return n ? `I want to write a summary of paragraph ${n}. Can you check it?` : "I want to write a summary. Can you check it?";
   }
+  return "";
+}
+
+els.starters.forEach((btn) => btn.addEventListener("click", () => {
+  if (busy) return;
+  send(starterMessage(btn.dataset.starter, els.input.value.trim(), focusPara()));
 }));
 
 els.clear.addEventListener("click", () => {
@@ -314,10 +335,208 @@ els.log.addEventListener("click", (e) => {
   showBackButton();
 });
 
+// ---------- Easier reading ---------------------------------------------------
+function setLevel(easier, quiet) {
+  document.querySelectorAll(".sb-para__text").forEach((el) => {
+    el.hidden = (el.dataset.level === "easier") !== easier;
+  });
+  if (!quiet) announce(easier ? "Easier reading is on. The paragraph numbers are the same." : "Easier reading is off. Showing the standard reading.");
+}
+
+els.easier.addEventListener("change", () => {
+  closeTermCard(false);
+  setLevel(els.easier.checked);
+});
+
+// ---------- Bold words: a short definition card -------------------------------
+let openTerm = null;
+
+const isPhone = () => window.matchMedia("(max-width: 640px)").matches;
+const isDesktopLayout = () => getComputedStyle(els.reading).overflowY === "auto";
+
+function placeCard(btn) {
+  const card = els.card;
+  card.style.left = "";
+  card.style.top = "";
+  if (isPhone()) return; // a sheet along the bottom of the screen (CSS)
+  const r = btn.getBoundingClientRect();
+  const gap = 8;
+  const margin = 16;
+  const left = Math.min(Math.max(margin, r.left), window.innerWidth - card.offsetWidth - margin);
+  let top = r.bottom + gap;
+  if (top + card.offsetHeight > window.innerHeight - margin) top = Math.max(margin, r.top - card.offsetHeight - gap);
+  card.style.left = `${Math.round(left)}px`;
+  card.style.top = `${Math.round(top)}px`;
+}
+
+function openTermCard(btn) {
+  const key = btn.dataset.term;
+  const g = READING.glossary[key];
+  if (!g) return;
+  if (openTerm) openTerm.setAttribute("aria-expanded", "false");
+  openTerm = btn;
+  btn.setAttribute("aria-expanded", "true");
+  els.card.dataset.term = key;
+  els.cardTitle.textContent = g.term;
+  els.cardDef.textContent = g.def;
+  els.cardPara.textContent = `Paragraph ${g.para}`;
+  lookedUp.set(key, g);
+  els.card.hidden = false;
+  placeCard(btn);
+  els.card.focus({ preventScroll: true });
+}
+
+function closeTermCard(returnFocus = true) {
+  if (els.card.hidden) return;
+  els.card.hidden = true;
+  const btn = openTerm;
+  openTerm = null;
+  if (btn) {
+    btn.setAttribute("aria-expanded", "false");
+    if (returnFocus) btn.focus({ preventScroll: true });
+  }
+}
+
+els.reading.addEventListener("click", (e) => {
+  const btn = e.target.closest(".sb-term");
+  if (!btn) return;
+  if (openTerm === btn && !els.card.hidden) closeTermCard();
+  else openTermCard(btn);
+});
+
+els.cardClose.addEventListener("click", () => closeTermCard());
+
+els.cardAsk.addEventListener("click", () => {
+  const g = READING.glossary[els.card.dataset.term];
+  closeTermCard(false);
+  if (!g) return;
+  if (busy) {
+    announce("Study Buddy is still answering. Try again in a moment.");
+    return;
+  }
+  if (!isDesktopLayout()) els.tutor.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+  els.input.focus({ preventScroll: true });
+  send(`What does "${g.term}" mean in (para ${g.para})?`);
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !els.card.hidden) {
+    e.preventDefault();
+    closeTermCard();
+  }
+});
+
+document.addEventListener("pointerdown", (e) => {
+  if (els.card.hidden) return;
+  if (els.card.contains(e.target) || e.target.closest(".sb-term")) return;
+  closeTermCard(false);
+});
+
+els.card.addEventListener("focusout", (e) => {
+  const to = e.relatedTarget;
+  if (!to || els.card.contains(to) || to === openTerm) return;
+  closeTermCard(false);
+});
+
+// Keep the card next to its word while the reading scrolls; close it once the word is out of view.
+els.reading.addEventListener("scroll", () => {
+  if (!openTerm || els.card.hidden || isPhone()) return;
+  const r = openTerm.getBoundingClientRect();
+  const pane = els.reading.getBoundingClientRect();
+  if (r.bottom < pane.top || r.top > pane.bottom) closeTermCard(false);
+  else placeCard(openTerm);
+}, { passive: true });
+window.addEventListener("resize", () => { if (openTerm) placeCard(openTerm); });
+
+// ---------- Save my study notes (a printable page, made on this device) -------
+const NOTES_MESSAGE_MAX = 240; // characters; longer messages are shortened on the sheet
+const NOTES_MESSAGE_SHORT = 120; // used only when the page is very full
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function buildNotes() {
+  const sheet = els.notes;
+  sheet.replaceChildren();
+  const date = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  sheet.append(
+    el("h1", null, "My study notes: The Dust Bowl"),
+    el("p", "sb-notes__meta", `Made with Study Buddy on ${date}. Reading: ${els.easier.checked ? "Easier reading" : "standard reading"}. Made on this device. Nothing was uploaded.`),
+  );
+  const name = el("p", "sb-notes__name");
+  name.append(el("span", null, "Name:"), el("span", "sb-notes__line"));
+  sheet.append(name);
+
+  // Words looked up
+  sheet.append(el("h2", null, "Words I looked up"));
+  if (lookedUp.size) {
+    const dl = el("dl", "sb-notes__words");
+    for (const g of lookedUp.values()) {
+      const pair = el("div", "sb-notes__word");
+      pair.append(el("dt", null, `${g.term} (paragraph ${g.para}): `), el("dd", null, g.def));
+      dl.append(pair);
+    }
+    sheet.append(dl);
+  } else {
+    sheet.append(el("p", null, "You didn't look up any words this time. Tap a bold word in the reading to see what it means."));
+  }
+
+  // The chat: the most recent messages that fit on one page
+  sheet.append(el("h2", null, "My conversation with Study Buddy"));
+  const ol = el("ol", "sb-notes__chat");
+  for (const m of history) {
+    let text = m.content;
+    if (text.length > NOTES_MESSAGE_MAX) text = `${text.slice(0, NOTES_MESSAGE_MAX - 1).trimEnd()}…`;
+    const li = el("li");
+    li.append(el("span", "sb-notes__who", `${m.role === "user" ? "You" : "Study Buddy"}: `), document.createTextNode(text));
+    ol.append(li);
+  }
+  if (!history.length) sheet.append(el("p", null, "You haven't chatted with Study Buddy yet."));
+  const trimmed = el("p", "sb-notes__note", "Some messages are left out or shortened, so your notes fit on one page.");
+  trimmed.hidden = true;
+  sheet.append(trimmed, ol);
+  sheet.append(el("h2", null, "One thing I learned"), el("p", "sb-notes__write"), el("p", "sb-notes__write"));
+
+  // Lay the sheet out at printed-page width and drop the oldest messages
+  // until it fits on one page.
+  sheet.classList.add("is-measuring");
+  const cm = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--print-area-height")) || 24;
+  const maxHeight = (cm * 96) / 2.54;
+  const tooTall = () => sheet.scrollHeight > maxHeight;
+  // 1. Drop the oldest messages, but keep the latest question and answer.
+  while (tooTall() && ol.children.length > 2) {
+    ol.firstElementChild.remove();
+    trimmed.hidden = false;
+  }
+  // 2. Still too long: shorten what's left.
+  if (tooTall()) {
+    for (const li of ol.children) {
+      const text = li.lastChild;
+      if (text.textContent.length > NOTES_MESSAGE_SHORT) text.textContent = `${text.textContent.slice(0, NOTES_MESSAGE_SHORT - 1).trimEnd()}…`;
+    }
+    trimmed.hidden = false;
+  }
+  while (tooTall() && ol.firstElementChild) ol.firstElementChild.remove();
+  sheet.classList.remove("is-measuring");
+}
+
+els.saveNotes.addEventListener("click", () => {
+  closeTermCard(false);
+  buildNotes();
+  announce("Your study notes are ready. Choose Save as PDF or a printer.");
+  window.print();
+});
+window.addEventListener("beforeprint", buildNotes);
+
 // ---------- Start ------------------------------------------------------------
 if (DEMO) {
   $("[data-demo-note]").hidden = false;
   $("[data-mode-tag]").hidden = false;
 }
+if (els.easier.checked) setLevel(true, true); // the browser may restore the switch
 updateCount();
 })();

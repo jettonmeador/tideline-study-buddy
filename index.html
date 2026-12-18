@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="components.css">
   <link rel="stylesheet" href="css/app.css">
   <script src="js/config.js" defer></script>
+  <script src="js/reading-data.js" defer></script>
   <script src="js/mock.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
@@ -73,14 +74,43 @@
         <p class="tl-lede">Read the six numbered paragraphs. Then ask Study Buddy to quiz you, explain a word, or check your summary.</p>
         <p class="sb-jump"><a href="#tutor">Go to Study Buddy</a></p>
 
+        <div class="sb-tools">
+          <label class="tl-check sb-tools__check"><input type="checkbox" data-easier aria-describedby="easier-hint"> <span>Easier reading</span></label>
+          <p class="tl-hint sb-tools__hint" id="easier-hint">Shorter sentences, with the same facts and paragraph numbers. Tap a <strong>bold word</strong> to see what it means.</p>
+        </div>
+
         <div class="sb-paras">
           <!-- PARAGRAPHS:START (generated from js/reading.js by scripts/build-reading.mjs) -->
-          <p class="sb-para" id="para-1" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>1</span> <span class="sb-para__text">In the 1930s, a large part of the southern Great Plains became known as the Dust Bowl. The worst-hit area included the panhandles of Oklahoma and Texas and parts of Kansas, Colorado, and New Mexico. This is flat, windy country where rain is never certain. For most of the decade, drought dried out the land, and strong winds picked up loose soil and carried it away. The Dust Bowl happened during the Great Depression, so many families faced two disasters at once: they had little money, and their crops would not grow.</span></p>
-          <p class="sb-para" id="para-2" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>2</span> <span class="sb-para__text">The trouble started years before the dust. For thousands of years, thick prairie grasses covered the Plains. Their deep roots held the soil in place, even in dry years. In the early 1900s, farmers began plowing up that grass to plant wheat. During and after World War I, wheat sold for high prices, and new gasoline tractors let farmers plow much more land than before. Historians call this the "Great Plow-Up." In rainy years, the wheat grew well. But the plowing left the soil with nothing to hold it down.</span></p>
-          <p class="sb-para" id="para-3" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>3</span> <span class="sb-para__text">Then the rain stopped. Drought ruined the wheat crop in 1931, and dust storms began in early 1932. With the grass gone and the wheat dead, bare fields dried into fine powder. People called the biggest storms "black blizzards" because the dust could turn day into night. In May 1934, one storm carried Plains dust all the way to Washington, D.C., and New York City, and it dropped grit on ships far out in the Atlantic Ocean.</span></p>
-          <p class="sb-para" id="para-4" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>4</span> <span class="sb-para__text">The worst storm came on April 14, 1935, a day remembered as "Black Sunday." A huge wall of dust rolled across the Plains, and some people said they could not see their own hands. After the storm, a news story by reporter Robert Geiger used the words "dust bowl," and the name stuck. Daily life became a constant fight against dust. Families hung wet sheets over doors and windows and stuffed rags into cracks, but dust still got into food, beds, and lungs. Many people became sick with a lung illness called "dust pneumonia," and many cattle and crops died.</span></p>
-          <p class="sb-para" id="para-5" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>5</span> <span class="sb-para__text">Many families held on and stayed on their farms. Others decided they had to leave. Historians' counts differ, but a common estimate is that about 2.5 million people moved out of the Plains states by 1940, and around 200,000 of them went to California to look for work. Migrants were often called "Okies," even if they came from another state. In California, many found low pay, crowded camps, and people who did not want them there. Writers and musicians told their stories, such as John Steinbeck in his novel <cite>The Grapes of Wrath</cite> (1939) and Woody Guthrie in his songs.</span></p>
-          <p class="sb-para" id="para-6" tabindex="-1"><span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>6</span> <span class="sb-para__text">The government stepped in. Soil scientist Hugh Hammond Bennett warned Congress that the nation was losing its soil. In the spring of 1935, while he was speaking to lawmakers, a dust storm from the Plains darkened the sky over Washington, D.C. On April 27, 1935, President Franklin D. Roosevelt signed a law that created the Soil Conservation Service. Government programs taught farmers, and sometimes paid them, to protect the soil: plowing along the curves of the land, rotating crops, and letting some fields go back to grass. From 1935 to 1942, workers also planted more than 220 million trees in long rows called shelterbelts to slow the wind. When more normal rain returned around 1939 and 1940, the land began to recover. The Dust Bowl left a lasting lesson: the way people treat the land can turn a natural drought into a human disaster.</span></p>          <!-- PARAGRAPHS:END -->
+          <p class="sb-para" id="para-1" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>1</span>
+            <span class="sb-para__text" data-level="standard">In the 1930s, a large part of the southern Great Plains became known as the Dust Bowl. The worst-hit area included the <button type="button" class="sb-term" data-term="panhandle" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">panhandles</button> of Oklahoma and Texas and parts of Kansas, Colorado, and New Mexico. This is flat, windy country where rain is never certain. For most of the decade, <button type="button" class="sb-term" data-term="drought" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">drought</button> dried out the land, and strong winds picked up loose soil and carried it away. The Dust Bowl happened during the <button type="button" class="sb-term" data-term="great depression" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Great Depression</button>, so many families faced two disasters at once: they had little money, and their crops would not grow.</span>
+            <span class="sb-para__text" data-level="easier" hidden>The Dust Bowl was part of the southern Great Plains in the 1930s. It was worst in the <button type="button" class="sb-term" data-term="panhandle" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">panhandles</button> of Oklahoma and Texas. It also hit parts of Kansas, Colorado, and New Mexico. The land there is flat and windy. For most of the 1930s, there was a <button type="button" class="sb-term" data-term="drought" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">drought</button>, so it hardly rained. Strong winds blew the dry soil away. This was also the time of the <button type="button" class="sb-term" data-term="great depression" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Great Depression</button>. Many families had little money, and their crops would not grow.</span>
+          </p>
+          <p class="sb-para" id="para-2" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>2</span>
+            <span class="sb-para__text" data-level="standard">The trouble started years before the dust. For thousands of years, thick <button type="button" class="sb-term" data-term="prairie" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">prairie</button> grasses covered the Plains. Their deep roots held the soil in place, even in dry years. In the early 1900s, farmers began plowing up that grass to plant wheat. During World War I, wheat sold for high prices. After the war, prices dropped, but in the 1920s new gasoline tractors let farmers plow even more land. Historians call this the &quot;<button type="button" class="sb-term" data-term="great plow-up" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Great Plow-Up</button>.&quot; In rainy years, the wheat grew well. But the plowing left the soil with nothing to hold it down.</span>
+            <span class="sb-para__text" data-level="easier" hidden>The problem started before the dust came. For thousands of years, <button type="button" class="sb-term" data-term="prairie" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">prairie</button> grass covered the Plains. Its deep roots held the soil in place. In the early 1900s, farmers plowed up the grass to grow wheat. During World War I, wheat sold for high prices. After the war, prices dropped. But in the 1920s, new gasoline tractors helped farmers plow even more land. This is called the &quot;<button type="button" class="sb-term" data-term="great plow-up" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Great Plow-Up</button>.&quot; When it rained, the wheat grew well. But now nothing held the soil down.</span>
+          </p>
+          <p class="sb-para" id="para-3" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>3</span>
+            <span class="sb-para__text" data-level="standard">Then the rain stopped. By the early 1930s, drought had dried up the fields, and dust storms swept across the Plains. The Weather Bureau counted 14 dust storms in 1932 and 38 in 1933. With the grass gone and the wheat dead, bare fields dried into fine powder. People called the biggest storms &quot;<button type="button" class="sb-term" data-term="black blizzards" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">black blizzards</button>&quot; because the dust could turn day into night. In May 1934, one storm carried Plains dust all the way to Washington, D.C., and New York City, and it dropped grit on ships hundreds of miles out in the Atlantic Ocean.</span>
+            <span class="sb-para__text" data-level="easier" hidden>Then the rain stopped. By the early 1930s, the fields were dry. Dust storms blew across the Plains. In 1932, there were 14 dust storms. In 1933, there were 38. The grass was gone and the wheat was dead, so the soil turned to powder. The biggest storms were called &quot;<button type="button" class="sb-term" data-term="black blizzards" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">black blizzards</button>.&quot; The dust could make the day as dark as night. In May 1934, one storm blew dust all the way to Washington, D.C., and New York City. It even dropped dust on ships hundreds of miles out in the Atlantic Ocean.</span>
+          </p>
+          <p class="sb-para" id="para-4" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>4</span>
+            <span class="sb-para__text" data-level="standard">The worst storm came on April 14, 1935, a day remembered as &quot;<button type="button" class="sb-term" data-term="black sunday" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Black Sunday</button>.&quot; A huge wall of dust rolled across the Plains. In some towns, it was so dark for a few minutes that people could not see at all. The next day, a news story, probably written by reporter Robert Geiger, used the words &quot;dust bowl,&quot; and the name stuck. Daily life became a constant fight against dust. Families hung wet sheets over doors and windows and stuffed rags into cracks, but dust still got into food, beds, and lungs. Many people became sick with a lung illness called &quot;<button type="button" class="sb-term" data-term="dust pneumonia" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">dust pneumonia</button>,&quot; and many cattle and crops died.</span>
+            <span class="sb-para__text" data-level="easier" hidden>The worst storm came on April 14, 1935. People call that day &quot;<button type="button" class="sb-term" data-term="black sunday" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Black Sunday</button>.&quot; A giant wall of dust rolled across the Plains. In some towns, it was so dark for a few minutes that people could not see at all. The next day, a news story used the words &quot;dust bowl.&quot; A reporter named Robert Geiger probably wrote it. The name stuck. Every day, people fought the dust. They hung wet sheets over doors and windows. They stuffed rags into cracks. But dust still got into food, beds, and lungs. Many people got a lung sickness called &quot;<button type="button" class="sb-term" data-term="dust pneumonia" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">dust pneumonia</button>.&quot; Many cattle and crops died.</span>
+          </p>
+          <p class="sb-para" id="para-5" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>5</span>
+            <span class="sb-para__text" data-level="standard">Most farm families held on: about three out of four farmers stayed on their land. Others decided they had to leave. Historians' counts differ, but a common estimate is that about 2.5 million people moved out of the Plains states by 1940, and around 200,000 of them went to California to look for work. These <button type="button" class="sb-term" data-term="migrant" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">migrants</button> were often called &quot;<button type="button" class="sb-term" data-term="okies" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Okies</button>,&quot; even if they came from another state. In California, many found low pay, crowded camps, and people who did not want them there. Writers and musicians told their stories, such as John Steinbeck in his novel <cite>The Grapes of Wrath</cite> (1939) and Woody Guthrie in his songs.</span>
+            <span class="sb-para__text" data-level="easier" hidden>Most farm families stayed. About three out of four farmers stayed on their land. Others left. Historians do not all agree on the numbers. One common count says about 2.5 million people moved out of the Plains states by 1940. About 200,000 of them went to California to find work. These <button type="button" class="sb-term" data-term="migrant" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">migrants</button> were often called &quot;<button type="button" class="sb-term" data-term="okies" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Okies</button>,&quot; even if they were not from Oklahoma. In California, many got low pay and lived in crowded camps. Some people there did not want them. John Steinbeck wrote about them in his book <cite>The Grapes of Wrath</cite> (1939). Woody Guthrie wrote songs about them.</span>
+          </p>
+          <p class="sb-para" id="para-6" tabindex="-1">
+            <span class="sb-para__num"><span class="tl-visually-hidden">Paragraph </span>6</span>
+            <span class="sb-para__text" data-level="standard">The government stepped in. Soil scientist Hugh Hammond Bennett warned Congress that the nation was losing its soil. In the spring of 1935, while he was speaking to lawmakers, a dust storm from the Plains darkened the sky over Washington, D.C. On April 27, 1935, President Franklin D. Roosevelt signed a law that created the <button type="button" class="sb-term" data-term="soil conservation" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Soil Conservation Service</button>. Government programs taught farmers, and sometimes paid them, to protect the soil: plowing along the curves of the land, <button type="button" class="sb-term" data-term="crop rotation" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">rotating crops</button>, and letting some fields go back to grass. The government also bought worn-out farms and turned them back into grassland. From 1935 to 1942, workers planted more than 200 million trees in long rows called <button type="button" class="sb-term" data-term="shelterbelt" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">shelterbelts</button> to slow the wind. When the rain finally returned in the fall of 1939, the drought ended and the land began to recover. The Dust Bowl left a lasting lesson: the way people treat the land can turn a natural drought into a human disaster.</span>
+            <span class="sb-para__text" data-level="easier" hidden>The government decided to help. A soil scientist named Hugh Hammond Bennett told Congress that the country was losing its soil. In the spring of 1935, while he was talking to lawmakers, a dust storm from the Plains made the sky dark over Washington, D.C. On April 27, 1935, President Franklin D. Roosevelt signed a law. It started the <button type="button" class="sb-term" data-term="soil conservation" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">Soil Conservation Service</button>. Government programs taught farmers how to protect the soil. Sometimes they paid farmers to do it. Farmers plowed along the curves of the land, used <button type="button" class="sb-term" data-term="crop rotation" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">crop rotation</button>, and let some fields turn back into grass. The government also bought worn-out farms and turned them back into grassland. From 1935 to 1942, workers planted more than 200 million trees in long rows called <button type="button" class="sb-term" data-term="shelterbelt" aria-haspopup="dialog" aria-expanded="false" aria-controls="term-card">shelterbelts</button>. The trees slowed the wind. In the fall of 1939, the rain finally came back. The drought ended, and the land began to heal. The lesson: the way people treat the land can turn a natural drought into a human disaster.</span>
+          </p>          <!-- PARAGRAPHS:END -->
         </div>
 
         <details class="sb-sources">
@@ -88,24 +118,31 @@
           <p class="tl-small">Written for grade 8 by Tideline Learning Studio. Facts were checked against these sources in December 2026. Where sources give different numbers, the reading says so.</p>
           <ol class="sb-sources__list">
             <!-- SOURCES:START (generated from js/reading.js by scripts/build-reading.mjs) -->
-            <li><a href="https://www.weather.gov/oun/events-19350414">National Weather Service (NOAA), "The Black Sunday Dust Storm of April 14, 1935"</a></li>
-            <li><a href="https://www.pbs.org/wgbh/americanexperience/features/dust-bowl-black-sunday/">PBS American Experience, "Surviving the Dust Bowl": "Black Sunday", "Mass Exodus from the Plains", and "Hugh Hammond Bennett"</a></li>
-            <li><a href="https://www.nrcs.usda.gov/about/history/brief-history-nrcs">USDA Natural Resources Conservation Service, "A Brief History of NRCS" and "Hugh Hammond Bennett"</a></li>
-            <li><a href="https://blogs.loc.gov/maps/2023/12/climate-migrants-of-the-1930s-dust-bowl/">Library of Congress, Worlds Revealed blog, "Climate Migrants of the 1930s Dust Bowl" (2023)</a></li>
-            <li><a href="https://www.fs.usda.gov/nrs/highlights/2018/307">USDA Forest Service, Northern Research Station, research highlight on the Prairie States Forestry Project (2018)</a></li>
-            <li><a href="https://drought.unl.edu/dustbowl/">National Drought Mitigation Center, University of Nebraska–Lincoln, "The Dust Bowl"</a></li>            <!-- SOURCES:END -->
+            <li><a href="https://www.weather.gov/oun/events-19350414">National Weather Service (NOAA), Norman, Oklahoma office, &quot;The Black Sunday Dust Storm of April 14, 1935&quot;</a></li>
+            <li><a href="https://www.weather.gov/ddc/BlackSunday1935">National Weather Service (NOAA), Dodge City, Kansas office, &quot;Black Sunday, April 14, 1935&quot;</a></li>
+            <li><a href="https://blogs.loc.gov/maps/2023/12/climate-migrants-of-the-1930s-dust-bowl/">Library of Congress, Worlds Revealed blog, &quot;Climate Migrants of the 1930s Dust Bowl&quot; (2023)</a></li>
+            <li><a href="https://www.pbs.org/wgbh/americanexperience/features/dust-bowl-black-sunday/">PBS American Experience, &quot;Surviving the Dust Bowl&quot; features: &quot;Black Sunday&quot;, &quot;Drought&quot;, &quot;Mass Exodus from the Plains&quot;, and &quot;Hugh Hammond Bennett&quot;</a></li>
+            <li><a href="https://www.nrcs.usda.gov/about/history/brief-history-nrcs">USDA Natural Resources Conservation Service, &quot;A Brief History of NRCS&quot;</a></li>
+            <li><a href="https://www.fs.usda.gov/nrs/highlights/2018/307">USDA Forest Service, Northern Research Station, research highlight on the Prairie States Forestry Project (2018)</a></li>            <!-- SOURCES:END -->
           </ol>
         </details>
       </div>
       <footer class="sb-footer">
-        <p class="tl-caption">Study Buddy: The Dust Bowl · A Tideline Learning Studio sample · Milestone 1 preview</p>
+        <p class="tl-caption">Study Buddy: The Dust Bowl · A Tideline Learning Studio sample · <a href="teacher.html">Teacher guide</a></p>
       </footer>
     </article>
 
     <section class="sb-tutor" id="tutor" tabindex="-1" aria-labelledby="tutor-title">
       <div class="sb-tutor__head">
         <h2 class="tl-h4 sb-tutor__title" id="tutor-title">Ask Study Buddy</h2>
-        <button type="button" class="tl-btn tl-btn--text tl-btn--sm" data-clear>Clear chat</button>
+        <div class="sb-tutor__actions">
+          <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm sb-save" data-save-notes aria-describedby="save-hint">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2h7v4M4.5 12H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-1.5M4.5 10h7v4h-7z"/></svg>
+            Save my study notes
+          </button>
+          <button type="button" class="tl-btn tl-btn--text tl-btn--sm" data-clear>Clear chat</button>
+        </div>
+        <p class="tl-visually-hidden" id="save-hint">Opens a one-page sheet you can print or save as a PDF. Nothing is uploaded.</p>
       </div>
 
       <div class="sb-log" tabindex="0" aria-label="Conversation with Study Buddy" data-log>
@@ -115,6 +152,7 @@
             <li>Study Buddy is an AI tutor, not a person. It only knows this reading.</li>
             <li>It asks questions to help you think instead of giving answers. It can make mistakes, so check the paragraph it points to.</li>
             <li>Don't share personal details. Nothing is saved, and the chat clears when you close this tab.</li>
+            <li>Save my study notes makes a page you can print or save as a PDF. It stays on your device.</li>
           </ul>
         </details>
 
@@ -133,7 +171,20 @@
 
       <div class="sb-compose">
         <div class="sb-starters" role="group" aria-labelledby="starters-label">
-          <p class="sb-starters__label" id="starters-label">Starters</p>
+          <div class="sb-starters__top">
+            <p class="sb-starters__label" id="starters-label">Starters</p>
+            <label class="sb-focus" for="focus"><span class="sb-focus__label">Work on</span>
+              <select class="tl-select sb-focus__select" id="focus" data-focus>
+                <option value="">Whole reading</option>
+                <option value="1">Paragraph 1</option>
+                <option value="2">Paragraph 2</option>
+                <option value="3">Paragraph 3</option>
+                <option value="4">Paragraph 4</option>
+                <option value="5">Paragraph 5</option>
+                <option value="6">Paragraph 6</option>
+              </select>
+            </label>
+          </div>
           <div class="sb-starters__buttons">
             <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm" data-starter="quiz">Quiz me</button>
             <button type="button" class="tl-btn tl-btn--secondary tl-btn--sm" data-starter="word">Explain a word</button>
@@ -165,6 +216,19 @@
       <div class="tl-visually-hidden" aria-live="polite" aria-atomic="true" data-announce></div>
     </section>
   </main>
+
+  <div class="sb-term-card" id="term-card" role="dialog" aria-labelledby="term-card-title" aria-describedby="term-card-def" tabindex="-1" hidden data-term-card>
+    <p class="sb-term-card__para" data-term-para>Paragraph 1</p>
+    <h2 class="tl-h5 sb-term-card__title" id="term-card-title" data-term-title>Word</h2>
+    <p class="sb-term-card__def" id="term-card-def" data-term-def></p>
+    <div class="sb-term-card__actions">
+      <button type="button" class="tl-btn tl-btn--primary tl-btn--sm" data-term-ask>Ask Study Buddy about it</button>
+      <button type="button" class="tl-btn tl-btn--text tl-btn--sm" data-term-close>Close</button>
+    </div>
+  </div>
+
+  <!-- Study notes: filled in on this device when you print. Hidden on screen. -->
+  <section class="sb-notes" id="study-notes" aria-hidden="true" data-notes></section>
 
 </body>
 </html>

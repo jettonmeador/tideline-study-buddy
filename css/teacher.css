@@ -1,0 +1,64 @@
+/* ==========================================================================
+   Study Buddy: teacher guide (teacher.html)
+   Built on tokens.css and components.css. Every value comes from a token.
+   ========================================================================== */
+
+.tg-page {
+  max-width: var(--container-narrow);
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-8) var(--space-16);
+}
+.tg-page:focus { outline: none; }
+
+.tg-toc {
+  margin: var(--space-8) 0 var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  border-left: var(--rule-accent-height) solid var(--color-accent);
+}
+.tg-toc__title { margin: 0 0 var(--space-2); font: var(--weight-semibold) var(--text-sm)/var(--leading-normal) var(--font-body); }
+.tg-toc ol { margin: 0; padding-left: var(--space-5); }
+.tg-toc a { display: inline-flex; align-items: center; min-height: var(--tap-target); }
+
+.tg-section { padding-top: var(--space-10); margin-top: var(--space-10); border-top: var(--border-hairline); }
+.tg-section h2 { margin-top: 0; }
+.tg-section p, .tg-section li, .tg-section dd { line-height: var(--leading-relaxed); }
+
+.tg-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--story-card-width)), 1fr)); gap: var(--space-4); margin-bottom: var(--space-6); }
+.tg-list-card { padding: var(--space-5) var(--space-6); }
+.tg-list-card__title { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.tg-list-card__title svg { width: var(--icon-md); height: var(--icon-md); color: var(--color-accent); flex: none; }
+.tg-list-card ul { margin: 0; padding-left: var(--space-5); }
+.tg-list-card li { margin-bottom: var(--space-2); }
+
+.tg-steps li, .tg-norms li, .tg-questions li { margin-bottom: var(--space-3); }
+
+.tg-table-wrap { overflow-x: auto; margin: var(--space-4) 0 var(--space-6); }
+.tg-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.tg-table caption { text-align: left; font-weight: var(--weight-semibold); margin-bottom: var(--space-2); }
+.tg-table th, .tg-table td { padding: var(--space-3); border-bottom: var(--border-hairline); text-align: left; vertical-align: top; }
+.tg-table thead th { border-bottom: var(--border-control); }
+.tg-table tbody th { font-weight: var(--weight-regular); }
+.tg-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.tg-limits { margin: var(--space-4) 0; }
+.tg-limits > div { padding: var(--space-3) 0; border-bottom: var(--border-hairline); }
+.tg-limits dt { font-weight: var(--weight-semibold); }
+.tg-limits dd { margin: var(--space-1) 0 0; }
+
+.tg-page code {
+  font-family: var(--font-mono); font-size: var(--text-sm);
+  background: var(--color-bg-alt); padding: 0 var(--space-1); border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+
+.tg-back { margin-top: var(--space-12); }
+.tg-footer { border-top: var(--border-hairline); padding: var(--space-5) var(--space-8); text-align: center; }
+.tg-footer p { margin: 0; }
+
+@media (max-width: 640px) {
+  .tg-page { padding: var(--space-8) var(--space-5) var(--space-12); }
+  .tg-toc { padding-inline: var(--space-4); }
+  .tg-table td { white-space: normal; }
+}

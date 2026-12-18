@@ -6,9 +6,13 @@
   "description": "Study Buddy: The Dust Bowl, an AI study partner for grade 8 (Tideline Learning Studio)",
   "scripts": {
     "check": "node scripts/check-a11y.cjs && node scripts/check-project.cjs",
+    "test": "node --test tests/reading/*.test.mjs tests/demo/*.test.mjs && node tests/tutor-rules/run.mjs --demo && npm --prefix worker test",
+    "test:reading": "node --test tests/reading/*.test.mjs",
+    "test:demo": "node --test tests/demo/*.test.mjs",
     "test:worker": "npm --prefix worker test",
     "test:worker:live": "node worker/test/wrangler-smoke.mjs",
     "test:tutor": "node tests/tutor-rules/run.mjs",
+    "build:reading": "node scripts/build-reading.mjs",
     "serve": "python3 -m http.server 8080"
   },
   "devDependencies": {

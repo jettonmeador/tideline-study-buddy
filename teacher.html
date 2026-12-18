@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teacher guide · Study Buddy: The Dust Bowl · Tideline Learning Studio</title>
+  <meta name="description" content="What Study Buddy will and won't do, how to set it up, what it costs for a class of 30, classroom norms, and privacy questions for your district.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="components.css">
+  <link rel="stylesheet" href="css/teacher.css">
+</head>
+<body class="tl-base">
+  <a class="tl-skip" href="#main">Skip to the guide</a>
+
+  <header class="tl-nav">
+    <div class="tl-nav__inner">
+      <a class="tl-nav__brand" href="index.html"><img src="assets/logo/tideline-wordmark.svg" alt="Tideline Learning Studio: back to Study Buddy" width="463" height="64"></a>
+      <nav aria-label="Teacher guide">
+        <ul class="tl-nav__links">
+          <li><a href="index.html">Study Buddy</a></li>
+          <li><a href="teacher.html" aria-current="page">Teacher guide</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="tg-page" tabindex="-1">
+    <p class="tl-overline">Study Buddy: The Dust Bowl · For teachers</p>
+    <h1 class="tl-h2">Teacher <em>guide</em></h1>
+    <p class="tl-lede">Study Buddy is an AI study partner for one short reading about the Dust Bowl. Students read six numbered paragraphs, then ask Study Buddy to quiz them, explain a word, or check their summary. This page covers what it does, how to set it up, what it costs, and what to ask your district.</p>
+
+    <nav class="tg-toc" aria-labelledby="toc-title">
+      <h2 class="tg-toc__title" id="toc-title">On this page</h2>
+      <ol>
+        <li><a href="#will">What Study Buddy will and won't do</a></li>
+        <li><a href="#setup">Setup</a></li>
+        <li><a href="#cost">Cost for a class of 30</a></li>
+        <li><a href="#budget">The daily budget and other limits</a></li>
+        <li><a href="#norms">Classroom norms</a></li>
+        <li><a href="#privacy">Privacy: questions for your district</a></li>
+        <li><a href="#facts">How the reading was checked</a></li>
+      </ol>
+    </nav>
+
+    <section class="tg-section" id="will" aria-labelledby="will-title">
+      <h2 class="tl-h3" id="will-title">What Study Buddy will and won't do</h2>
+      <div class="tg-two">
+        <div class="tl-card tg-list-card">
+          <h3 class="tl-h5 tg-list-card__title">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m6.5 10.2 2.3 2.3 4.7-5"/></svg>
+            It will
+          </h3>
+          <ul>
+            <li>Use only this reading, and point to the evidence with paragraph numbers, like (para 3). Students can tap a citation to jump to that paragraph.</li>
+            <li>Ask one quiz question at a time, for the whole reading or one paragraph, and give honest feedback: "Correct." or "Not quite.", with a reason and a next step.</li>
+            <li>Explain a word in plain language, then ask the student to use it in a sentence.</li>
+            <li>Check a summary: say what it gets right, name one missing idea, and ask for a revision. It notices when a summary is copied from the reading.</li>
+            <li>Give hints and guiding questions instead of answers.</li>
+            <li>Keep replies short (about 3 sentences) at a grade 7 to 8 reading level.</li>
+            <li>Point a student who says they might be hurt or in danger to a trusted adult and to the 988 Suicide and Crisis Lifeline.</li>
+          </ul>
+        </div>
+        <div class="tl-card tg-list-card">
+          <h3 class="tl-h5 tg-list-card__title">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m7.3 7.3 5.4 5.4m0-5.4-5.4 5.4"/></svg>
+            It won't
+          </h3>
+          <ul>
+            <li>Write a student's summary, essay, or homework, or hand over quiz answers.</li>
+            <li>Answer questions the reading doesn't cover. It says "The reading doesn't say" and suggests asking you or a library source.</li>
+            <li>Chat about other topics (games, sports, other subjects). It steers back to the reading.</li>
+            <li>Change its rules when a student tells it to, even inside a summary or a "note from the teacher".</li>
+            <li>Ask for, keep, or remember personal information. Each chat is gone when the tab closes.</li>
+            <li>Give grades or scores. You stay in charge of assessment.</li>
+            <li>Replace you. It can make mistakes, so students are told to check the paragraph it points to.</li>
+          </ul>
+        </div>
+      </div>
+      <p>Study Buddy also has <strong>Easier reading</strong>, a simpler version of every paragraph with the same facts, numbers, dates, and paragraph numbers; <strong>bold words</strong> students can tap for a short definition; and <strong>Save my study notes</strong>, a one-page sheet with the chat and the words looked up that students can print or save as a PDF. The sheet is made on the student's device. Nothing is uploaded.</p>
+    </section>
+
+    <section class="tg-section" id="setup" aria-labelledby="setup-title">
+      <h2 class="tl-h3" id="setup-title">Setup</h2>
+      <p><strong>Right now Study Buddy runs in Demo mode.</strong> It works with no account and no cost, using pre-written sample replies. Demo mode covers every starter button for every paragraph, every bold word, and common off-topic messages, so you can try the whole flow with a class before connecting it. Replies are labeled "Demo reply".</p>
+      <p>To connect the real tutor, follow <a href="DEPLOY.md">DEPLOY.md</a> (in the project folder). It takes about 30 minutes, once, on a computer where you can install programs:</p>
+      <ol class="tg-steps">
+        <li>Install Node.js and sign in to a free Cloudflare account.</li>
+        <li>Set your site's address, so the tutor only answers your Study Buddy page.</li>
+        <li>Check the limits (the defaults suit one class).</li>
+        <li>Set a <strong>$5 monthly spend limit</strong> in the Claude Console.</li>
+        <li>Store the Claude API key as a Cloudflare secret. The key is never in the web page.</li>
+        <li>Deploy, paste the tutor's address into <code>js/config.js</code>, and check that the Demo mode label is gone.</li>
+      </ol>
+      <p>Before students use it, run the 10 tricky-message tests in <code>tests/tutor-rules</code> against your tutor. They check that it won't give answers outright, ignores "ignore your instructions", stays on topic, and handles a safety message well.</p>
+    </section>
+
+    <section class="tg-section" id="cost" aria-labelledby="cost-title">
+      <h2 class="tl-h3" id="cost-title">Cost for a class of 30</h2>
+      <p>Study Buddy uses Claude Haiku 5.5, Anthropic's lowest-cost model: $0.10 for every million tokens it reads and $0.50 for every million it writes (prices at the time of writing; a token is about three-quarters of a word). Each reply reads the tutor's rules and the reading (about 3,300 tokens) plus the recent chat, and writes about 100 tokens.</p>
+      <div class="tg-table-wrap">
+        <table class="tg-table">
+          <caption>Estimated cost of one class session: 30 students, 20 messages each (600 replies)</caption>
+          <thead>
+            <tr><th scope="col">Case</th><th scope="col">Per reply</th><th scope="col">One session</th></tr>
+          </thead>
+          <tbody>
+            <tr><th scope="row">Typical: short questions and replies</th><td>about $0.0004</td><td>about $0.25</td></tr>
+            <tr><th scope="row">Worst case: long messages, longest replies, full chat history</th><td>about $0.0008</td><td>about $0.50</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>These estimates leave out prompt caching (Claude reusing the tutor's rules between replies). The Worker turns it on, but Claude only caches prompts above a minimum size, so it may not apply. If it does, costs are lower.</p>
+      <p><strong>In a month:</strong> a full session every school day (about 20 days) costs about $5, and less on lighter days. The $5 monthly spend limit fits one class that uses it a few times a week. If one class uses it for a full session every day, you may reach the limit near the end of the month; raise it to $10 then. If several classes share one tutor, raise the monthly limit and the daily budget a little at a time, and watch <strong>Usage</strong> in the Claude Console. Cloudflare's free plan covers the Worker.</p>
+    </section>
+
+    <section class="tg-section" id="budget" aria-labelledby="budget-title">
+      <h2 class="tl-h3" id="budget-title">The daily budget and other limits</h2>
+      <p>The Worker (the small server between the page and Claude) protects your budget before any request reaches Claude. You can change each limit in <code>worker/wrangler.toml</code>.</p>
+      <dl class="tg-limits">
+        <div><dt>Daily budget: $1.00</dt><dd>Once $1.00 has been spent in a day (midnight to midnight UTC), Study Buddy stops answering until the next day. The Worker counts the most a reply could cost <em>before</em> sending it, so it never goes over. $1.00 covers several full class sessions. Students see: "Study Buddy is resting for the rest of today."</dd></div>
+        <div><dt>Monthly limit: $5 (in the Claude Console)</dt><dd>A second, separate ceiling at Anthropic, in case anything else goes wrong.</dd></div>
+        <div><dt>20 messages per student per hour</dt><dd>Enough for a focused session. Students see how many minutes until they can send again.</dd></div>
+        <div><dt>400 messages per school network per hour</dt><dd>Chromebooks on one school network share an address, so this fits about 30 busy students. Raise it for more classes.</dd></div>
+        <div><dt>500 characters per message, short replies</dt><dd>Keeps each reply small and cheap.</dd></div>
+        <div><dt>Only your site</dt><dd>The tutor refuses requests from any other website.</dd></div>
+      </dl>
+      <p>To pause Study Buddy, set the daily budget to <code>"0"</code> and deploy again, or clear the tutor's address in <code>js/config.js</code> to go back to Demo mode.</p>
+    </section>
+
+    <section class="tg-section" id="norms" aria-labelledby="norms-title">
+      <h2 class="tl-h3" id="norms-title">Classroom norms</h2>
+      <p>Go over these with the class before the first use. They work well posted next to the board.</p>
+      <ol class="tg-norms">
+        <li><strong>Read first, then ask.</strong> Read all six paragraphs before you open the chat.</li>
+        <li><strong>Check the evidence.</strong> Study Buddy is an AI, not a person, and it can be wrong. Tap the (para) link and read it yourself.</li>
+        <li><strong>Your words, your thinking.</strong> Study Buddy gives hints, not answers. Write summaries in your own words.</li>
+        <li><strong>Keep it private.</strong> Don't type your name, school, address, or anything personal. You don't need to.</li>
+        <li><strong>Stay on the reading.</strong> It only knows the Dust Bowl reading. Other questions go to your teacher.</li>
+        <li><strong>Use what helps you.</strong> Anyone can turn on Easier reading or tap a bold word. Same facts, same paragraph numbers.</li>
+        <li><strong>Tell a teacher.</strong> If a reply seems wrong, strange, or upsetting, tell your teacher. If you're ever not okay, talk to a trusted adult.</li>
+        <li><strong>Save before you close.</strong> The chat is erased when you close the tab. Use Save my study notes to keep it.</li>
+      </ol>
+      <div class="tl-callout tl-callout--tip">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9v5M10 6.2v.1"/></svg>
+        <p class="tl-callout__title">A 20-minute routine that works</p>
+        <p class="tl-callout__body">Read (8 minutes). Quiz me on the whole reading (5 minutes). Write a 3-sentence summary and use Check my summary (5 minutes). Save my study notes and hand in the sheet or the PDF (2 minutes).</p>
+      </div>
+      <p>Study Buddy works with a keyboard and a screen reader (new replies are read aloud), respects reduced-motion settings, and works on phones and Chromebooks.</p>
+    </section>
+
+    <section class="tg-section" id="privacy" aria-labelledby="privacy-title">
+      <h2 class="tl-h3" id="privacy-title">Privacy: questions for your district</h2>
+      <p><strong>How Study Buddy handles data:</strong> there are no accounts, logins, names, or cookies. The chat lives only in the student's open tab and is erased when the tab closes. The only thing kept in the browser is a random ID for that tab, used to count messages per hour. When the real tutor is connected, each message and the recent chat are sent to your Cloudflare Worker and then to Anthropic's API to write a reply. The Worker does not log message text; it keeps hourly counters under scrambled IDs and a daily spending total. Study notes are made on the student's device and never uploaded.</p>
+      <p>Your district may have rules about AI tools and student data. Bring these questions to your technology or privacy office before connecting the real tutor:</p>
+      <ol class="tg-questions">
+        <li><strong>Approval.</strong> Does the district need to approve this tool (and Anthropic and Cloudflare as vendors) before students use it? Is there a list of approved AI tools?</li>
+        <li><strong>Agreements.</strong> Does the district need a data privacy agreement (DPA) with Anthropic or Cloudflare? Who signs it, and does it have to be in place first?</li>
+        <li><strong>Student records law.</strong> Could chat messages count as education records under FERPA or your state's student privacy law? What does the district require if so?</li>
+        <li><strong>Age.</strong> Some students may be under 13. Does COPPA or a state law require parent notice or consent for this kind of tool, or can the school consent for educational use?</li>
+        <li><strong>Data retention.</strong> How long do Anthropic and Cloudflare keep the data they receive, and is any of it used to train AI models? (Check each company's current commercial terms and privacy policy; these change.)</li>
+        <li><strong>AI rules for minors.</strong> Anthropic's usage policy has extra requirements for products used by people under 18. Does this use meet them, and who on the district side confirms that?</li>
+        <li><strong>Families.</strong> Should families be told before students use an AI tutor? Is there an opt-out, and what do opted-out students use instead? (Demo mode or the reading alone both work.)</li>
+        <li><strong>Safety messages.</strong> If a student types something about harming themselves or being harmed, Study Buddy points them to a trusted adult and 988, but it does not alert anyone and keeps no record. Is that acceptable, or does the district need a different process?</li>
+        <li><strong>Network.</strong> Does the school filter need to allow the Worker's address (it ends in <code>workers.dev</code>)?</li>
+        <li><strong>Accessibility.</strong> Does the district need an accessibility review? The page is built to WCAG 2.2 AA and checked automatically.</li>
+      </ol>
+    </section>
+
+    <section class="tg-section" id="facts" aria-labelledby="facts-title">
+      <h2 class="tl-h3" id="facts-title">How the reading was checked</h2>
+      <p>Every fact in the reading was checked against the National Weather Service, the Library of Congress, PBS American Experience, and the U.S. Department of Agriculture. Nine wordings were fixed or made more careful, for example: total darkness on Black Sunday lasted only a few minutes; the "dust bowl" news story was <em>probably</em> written by Robert Geiger; and about three out of four farmers stayed on their land. The full list, with sources, is in <a href="SOURCES.md">SOURCES.md</a> in the project folder, and the sources are linked at the end of the reading.</p>
+    </section>
+
+    <p class="tg-back"><a class="tl-btn tl-btn--primary" href="index.html">Go to Study Buddy</a></p>
+  </main>
+
+  <footer class="tg-footer">
+    <p class="tl-caption">Study Buddy: The Dust Bowl · A Tideline Learning Studio sample</p>
+  </footer>
+</body>
+</html>

@@ -6,8 +6,10 @@
  *      spacing outside tokens.css, no shadows, gradients or emoji.
  *   3. Behavior in Chromium: keyboard use, screen reader announcements,
  *      citation links, errors, reduced motion, phone layout, axe-core on the
- *      page *with a conversation in it*, and the live (non-demo) mode against
- *      a fake Worker.
+ *      page *with a conversation in it*, the laptop layout not scrolling
+ *      away, bold-word cards, Easier reading, the "Work on" starters, study
+ *      notes printing on one page, and the live (non-demo) mode against a
+ *      fake Worker.
  * Usage: npm run check   (exit code 1 on any failure)
  */
 const fs = require("fs");
@@ -29,21 +31,25 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const { PARAGRAPHS } = await import(path.join(ROOT, "js/reading.js"));
   const html = read("index.html");
   check(inject(html) === html, "index.html matches js/reading.js", "Run: node scripts/build-reading.mjs");
+  const { readingDataJs } = await import(path.join(ROOT, "scripts/build-reading.mjs"));
+  check(readingDataJs() === read("js/reading-data.js"), "js/reading-data.js matches js/reading.js", "Run: node scripts/build-reading.mjs");
   check(PARAGRAPHS.length === 6, `six numbered paragraphs (${PARAGRAPHS.length})`);
 
   // ---- 2. Brand rules in project files ------------------------------------
   console.log("\nBrand rules in project files");
-  const css = read("css/app.css");
+  const css = read("css/app.css") + "\n" + read("css/teacher.css");
   const cssNoMedia = css.replace(/@media[^{]+\{/g, "").replace(/text-underline-offset:[^;]+;/g, "");
   const hex = /#[0-9a-fA-F]{3,8}\b/g;
-  check(!hex.test(css), "css/app.css has no raw hex colors", (css.match(hex) || []).join(" "));
+  check(!hex.test(css), "project CSS has no raw hex colors", (css.match(hex) || []).join(" "));
   const htmlNoEntities = html.replace(/&#\d+;/g, "");
   check(!/(fill|stroke|color)="#|style="[^"]*#[0-9a-f]/i.test(htmlNoEntities), "index.html has no raw hex colors");
   const px = cssNoMedia.match(/[:\s(-]\d*\.?\d+px\b/g) || [];
-  check(px.length === 0, "css/app.css uses tokens, not px values (outside media queries)", px.join(" "));
+  check(px.length === 0, "project CSS uses tokens, not px values (outside media queries)", px.join(" "));
   const rawRem = cssNoMedia.match(/(?<![\w-])\d*\.?\d+(rem|em)\b/g) || [];
-  check(rawRem.length === 0, "css/app.css has no raw rem/em sizes", rawRem.join(" "));
-  check(!/box-shadow:\s*(?!var\(--shadow-none\)|none)/.test(css), "no new shadows");
+  check(rawRem.length === 0, "project CSS has no raw rem/em sizes", rawRem.join(" "));
+  check(!/box-shadow:\s*(?![\s]|var\(--shadow-none\)|var\(--shadow-overlay\)|none)/.test(css), "no new shadows");
+  const overlayRules = [...css.matchAll(/([^{}]+)\{[^}]*--shadow-overlay[^}]*\}/g)].map((m) => m[1].trim());
+  check(overlayRules.every((sel) => sel === ".sb-term-card"), "--shadow-overlay is only on the floating word card", overlayRules.join(" | "));
   check(!/gradient\(/.test(css + html), "no gradients");
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
   const jsText = ["js/app.js", "js/mock.js", "worker/src/prompt.js"].map(read).join("\n");
@@ -155,6 +161,106 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     check(errors.length === 0, "no script errors", errors.join("; "));
     await ctx.close();
 
+    console.log("\nLaptop layout stays put while chatting (1366x620 and 1280x720)");
+    for (const vp of [{ width: 1366, height: 620 }, { width: 1280, height: 720 }]) {
+      ctx = await browser.newContext({ viewport: vp });
+      p = await ctx.newPage();
+      await p.goto(BASE, { waitUntil: "networkidle" });
+      for (let i = 0; i < 4; i++) {
+        await p.fill("#message", i % 2 ? "What caused the Dust Bowl?" : "Quiz me on the reading.");
+        await p.keyboard.press("Enter");
+        await waitForReply(p, 2 + i);
+      }
+      await p.click("[data-starter=summary]");
+      await waitForReply(p, 6);
+      const geo = await p.evaluate(() => ({ sh: document.documentElement.scrollHeight, h: innerHeight, y: scrollY, send: document.querySelector("[data-send]").getBoundingClientRect().bottom }));
+      check(geo.sh <= geo.h && geo.y === 0, `${vp.width}x${vp.height}: the page doesn't scroll away after sending (height ${geo.sh}, scrolled ${geo.y})`);
+      check(geo.send <= geo.h, `${vp.width}x${vp.height}: Send stays on screen`);
+      await ctx.close();
+    }
+
+    console.log("\nBold words, Easier reading, and Work on (1280px)");
+    ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    p = await ctx.newPage();
+    const errors2 = [];
+    p.on("pageerror", (e) => errors2.push(e.message));
+    await p.goto(BASE, { waitUntil: "networkidle" });
+    const termCount = await p.locator(".sb-para__text[data-level=standard] .sb-term").count();
+    check(termCount >= 13, `bold words are buttons (${termCount})`);
+    const term = p.locator(".sb-para__text[data-level=standard] .sb-term[data-term=drought]");
+    await term.focus();
+    await p.keyboard.press("Enter");
+    check(await p.locator("[data-term-card]").isVisible(), "Enter on a bold word opens its definition card");
+    check((await term.getAttribute("aria-expanded")) === "true", "the word button says it's expanded");
+    check(/less rain than normal/.test(await p.locator("[data-term-def]").textContent()) && /Paragraph 1/.test(await p.locator("[data-term-para]").textContent()), "the card shows the definition and paragraph");
+    check(await p.evaluate(() => document.activeElement.matches("[data-term-card]")), "focus moves into the card");
+    res = await runAxe(p);
+    check(res.violations.length === 0, "axe-core: no violations with a word card open", res.violations.map((v) => `${v.id}: ${v.nodes.map((x) => x.target.join(" ")).slice(0, 3).join(", ")}`).join("; "));
+    await p.keyboard.press("Escape");
+    check(await p.locator("[data-term-card]").isHidden() && await p.evaluate(() => document.activeElement.dataset.term === "drought"), "Escape closes the card and returns focus to the word");
+    await term.click();
+    await p.click("[data-term-ask]");
+    await waitForReply(p, 2);
+    const askReply = await p.locator(".sb-msg--tutor .sb-msg__text").last().textContent();
+    check(/What does "drought" mean in \(para 1\)\?/.test(await p.locator(".sb-msg--student").last().textContent()) && /less rain than normal/.test(askReply), "Ask Study Buddy about it sends the word and gets an explanation");
+    check(await p.evaluate(() => document.activeElement.id === "message"), "after asking, focus is in the message box");
+
+    const visibleText = (n) => p.evaluate((k) => [...document.querySelectorAll(`#para-${k} .sb-para__text`)].filter((e) => !e.hidden).map((e) => e.dataset.level).join(), n);
+    check(await visibleText(1) === "standard", "the standard reading shows first");
+    await p.check("[data-easier]");
+    check(/Easier reading is on/.test(await announced(p)), "turning on Easier reading is announced");
+    const levels = await Promise.all([1, 2, 3, 4, 5, 6].map(visibleText));
+    check(levels.every((l) => l === "easier"), "Easier reading shows the easier version of all 6 paragraphs");
+    check(await p.locator("#para-6 .sb-para__num").textContent() === "Paragraph 6", "paragraph numbers stay the same");
+    await p.locator(".sb-para__text[data-level=easier] .sb-term[data-term=shelterbelt]").click();
+    check(/row of trees/.test(await p.locator("[data-term-def]").textContent()), "bold words work in the easier version too");
+    await p.keyboard.press("Escape");
+    await p.uncheck("[data-easier]");
+    check((await visibleText(4)) === "standard", "turning it off brings back the standard reading");
+
+    await p.selectOption("[data-focus]", "5");
+    await p.click("[data-starter=quiz]");
+    await waitForReply(p, 3);
+    check(/Quiz me on paragraph 5\./.test(await p.locator(".sb-msg--student").last().textContent()) && /\(para 5\)/.test(await p.locator(".sb-msg--tutor .sb-msg__text").last().textContent()), "Work on: Paragraph 5 makes Quiz me ask about paragraph 5");
+    await p.click("[data-starter=word]");
+    await waitForReply(p, 4);
+    check(/migrant/.test(await p.locator(".sb-msg--tutor .sb-msg__text").last().textContent()), "Explain a word lists paragraph 5's bold words");
+    await p.fill("#message", "Most farmers stayed, but many people left for California and were called Okies.");
+    await p.click("[data-starter=summary]");
+    await waitForReply(p, 5);
+    check(/Check my summary of paragraph 5:/.test(await p.locator(".sb-msg--student").last().textContent()) && /\(para 5\)/.test(await p.locator(".sb-msg--tutor .sb-msg__text").last().textContent()), "Check my summary checks a paragraph 5 summary");
+    check(errors2.length === 0, "no script errors", errors2.join("; "));
+
+    console.log("\nSave my study notes");
+    const requests = [];
+    p.on("request", (r) => requests.push(r.url()));
+    // Worst case: every word looked up and a long conversation.
+    for (const key of await p.$$eval(".sb-para__text[data-level=standard] .sb-term", (b) => b.map((x) => x.dataset.term))) {
+      await p.locator(`.sb-para__text[data-level=standard] .sb-term[data-term="${key}"]`).click();
+      await p.keyboard.press("Escape");
+    }
+    for (let i = 0; i < 8; i++) {
+      await p.fill("#message", `Check my summary: ${"The farmers plowed the prairie and then the drought and the dust storms came, so many people moved away to California while others stayed. ".repeat(3)}`);
+      await p.keyboard.press("Enter");
+      await waitForReply(p, 6 + i);
+    }
+    await p.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await p.click("[data-save-notes]");
+    check(await p.evaluate(() => window.__printed === true), "Save my study notes opens the print dialog (Save as PDF)");
+    check(requests.length === 0, "making the notes sends nothing over the network", requests.join(" "));
+    const notes = await p.locator("[data-notes]").textContent();
+    check(/Words I looked up/.test(notes) && /shelterbelt/.test(notes) && /less rain than normal/.test(notes), "the notes list the words looked up, with definitions");
+    check(/My conversation with Study Buddy/.test(notes) && /You: Check my summary/.test(notes) && /Study Buddy: You explained/.test(notes), "the notes include the latest question and answer", notes.slice(-700));
+    check(/left out or shortened/.test(notes), "a long chat is trimmed, with a note saying so");
+    await p.emulateMedia({ media: "print" });
+    const pdf = await p.pdf({ format: "Letter" });
+    const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+    const a4 = (await p.pdf({ format: "A4" })).toString("latin1").match(/\/Type\s*\/Page[^s]/g).length;
+    check(pages === 1 && a4 === 1, `the notes print on one page (Letter: ${pages}, A4: ${a4})`);
+    const onlyNotes = await p.evaluate(() => [...document.body.children].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.id || e.className));
+    check(onlyNotes.length === 1 && onlyNotes[0] === "study-notes", `only the notes print (${onlyNotes.join(", ")})`);
+    await ctx.close();
+
     console.log("\nPhone (390px) with a conversation");
     ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     p = await ctx.newPage();
@@ -168,6 +274,16 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
     check(small.length === 0, "touch targets are at least 44px tall", JSON.stringify(small));
     res = await runAxe(p);
     check(res.violations.length === 0, "axe-core: no violations on phone with a conversation", res.violations.map((v) => v.id).join(", "));
+    await p.locator(".sb-para__text[data-level=standard] .sb-term[data-term=prairie]").click();
+    const sheet = await p.locator("[data-term-card]").boundingBox();
+    check(sheet && Math.round(sheet.y + sheet.height) === 844 && sheet.width === 390, "on a phone the word card is a sheet along the bottom");
+    const ask = await p.locator("[data-term-ask]").boundingBox();
+    check(ask && ask.height >= 44, "the card's buttons are big enough to tap");
+    res = await runAxe(p);
+    check(res.violations.length === 0, "axe-core: no violations on phone with a word card open", res.violations.map((v) => v.id).join(", "));
+    await p.click("[data-term-ask]");
+    await waitForReply(p, 3);
+    check(await p.evaluate(() => { const r = document.querySelector("#tutor").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }), "after Ask on a phone, the chat is on screen");
     await ctx.close();
 
     console.log("\nReduced motion");

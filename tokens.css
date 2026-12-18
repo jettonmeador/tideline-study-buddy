@@ -177,6 +177,9 @@
   --chat-log-min-height: 12rem;      /* the chat never shrinks below this */
   --chat-bubble-max: 88%;            /* longest line of a chat message */
   --chat-input-max-height: 10rem;    /* the message box grows to this, then scrolls */
+  --term-card-width: 22rem;          /* word definition card beside a bold word */
+  --print-area-width: 17cm;          /* printable width of the study notes (fits A4 and Letter) */
+  --print-area-height: 24cm;         /* printable height of one page of study notes */
   --hero-height: 15rem;              /* illustrated header above the reading */
   --hero-height-phone: 10rem;
   --para-num-width: 2.25rem;         /* paragraph number column in a numbered reading */

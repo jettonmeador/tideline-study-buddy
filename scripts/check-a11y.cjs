@@ -18,6 +18,7 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const PAGES = [
   "index.html", // Study Buddy: The Dust Bowl
+  "teacher.html", // Teacher guide
 ];
 const WIDTHS = [1280, 390];
 

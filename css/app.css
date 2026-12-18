@@ -15,7 +15,7 @@
 /* ---------- Two-pane layout ---------------------------------------------- */
 .sb-layout { display: block; }
 
-@media (min-width: 960px) {
+@media (min-width: 960px) and (min-height: 560px) {
   /* A fixed-height app: the reading and the tutor each scroll on their own,
      so the message box is always on screen. */
   body.tl-base { height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
@@ -25,11 +25,24 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--chat-pane-width);
   }
-  .sb-reading { overflow-y: auto; min-height: 0; }
-  .sb-tutor { min-height: 0; border-top: 0; border-left: var(--border-hairline); }
+  /* position: relative keeps absolutely positioned helpers (like the
+     screen-reader-only "Paragraph" labels) inside each scrolling pane.
+     Without it they stretch the page below the window, and the browser
+     scrolls the whole page when the message box gets focus. */
+  .sb-reading { position: relative; overflow-y: auto; min-height: 0; }
+  .sb-tutor { position: relative; overflow: hidden; min-height: 0; border-top: 0; border-left: var(--border-hairline); }
+  .sb-log { min-height: 0; }
   .sb-log { flex: 1 1 auto; max-height: none; }
   .sb-jump { display: none; }
   .tl-base .sb-back { right: auto; left: var(--space-4); }
+}
+
+/* Short laptop screens: give the conversation more room */
+@media (min-width: 960px) and (min-height: 560px) and (max-height: 760px) {
+  .sb-starters__tip { display: none; }
+  .sb-tutor__head { padding-top: var(--space-3); }
+  .sb-compose { padding-bottom: var(--space-3); }
+  .sb-starters { margin-bottom: var(--space-3); }
 }
 
 /* ---------- Reading -------------------------------------------------------- */
@@ -77,6 +90,47 @@
 .sb-sources__list { margin: 0; padding-left: var(--space-5); line-height: var(--leading-normal); }
 .sb-sources__list li { margin-bottom: var(--space-3); }
 
+/* Easier reading switch */
+.sb-tools {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-6); padding: var(--space-2) var(--space-4);
+  background: var(--color-surface); border: var(--border-hairline);
+}
+.sb-tools__check { font-weight: var(--weight-semibold); }
+.sb-tools__hint { flex: 1 1 auto; }
+.sb-tools__hint strong { color: var(--color-text); }
+.sb-para__text[hidden] { display: none; }
+
+/* Bold, tappable words */
+.sb-term {
+  font: inherit; font-weight: var(--weight-semibold); color: var(--color-text);
+  background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+  text-decoration: underline dotted var(--color-accent);
+  text-decoration-thickness: var(--rule-accent-height); text-underline-offset: 0.2em;
+  /* A taller hit area without moving the line of text */
+  padding-block: var(--space-2); margin-block: calc(-1 * var(--space-2));
+}
+.sb-term:hover, .sb-term[aria-expanded="true"] { background: var(--color-highlight-bg); text-decoration-style: solid; }
+.sb-term:focus-visible { outline: var(--focus-outline); outline-offset: var(--space-1); }
+
+.sb-term-card {
+  position: fixed; z-index: 10;
+  width: min(var(--term-card-width), calc(100vw - var(--space-8)));
+  padding: var(--space-4) var(--space-5) var(--space-3);
+  background: var(--color-surface);
+  border: var(--border-hairline);
+  border-top: var(--rule-accent-height) solid var(--color-accent-rule);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+.sb-term-card[hidden] { display: none; }
+.sb-term-card:focus { outline: none; }
+.sb-term-card:focus-visible { outline: var(--focus-outline); outline-offset: var(--focus-offset); }
+.sb-term-card__para { margin: 0; font-size: var(--text-xs); color: var(--color-text-muted); font-weight: var(--weight-semibold); }
+.sb-term-card__title { margin: var(--space-1) 0 var(--space-2); }
+.sb-term-card__def { margin: 0 0 var(--space-3); font-size: var(--text-base); line-height: var(--leading-normal); }
+.sb-term-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
 /* ---------- Tutor pane ----------------------------------------------------- */
 .sb-tutor {
   display: flex; flex-direction: column; min-width: 0;
@@ -88,7 +142,11 @@
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   padding: var(--space-4) var(--space-6) var(--space-2);
 }
+.sb-tutor__head { flex-wrap: wrap; }
 .sb-tutor__title { margin: 0; }
+.sb-tutor__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+.sb-save { background: var(--color-surface); padding-inline: var(--space-3); }
+.sb-save svg { width: var(--icon-sm); height: var(--icon-sm); }
 
 .sb-about {
   margin: 0 0 var(--space-4);
@@ -156,6 +214,10 @@
 /* Starters + message form */
 .sb-compose { padding: var(--space-3) var(--space-6) var(--space-5); }
 .sb-starters { margin-bottom: var(--space-4); }
+.sb-starters__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.sb-starters__top .sb-starters__label { margin: 0; }
+.sb-focus { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text); }
+.sb-focus__select { width: auto; min-height: var(--tap-target); padding-block: 0; font-size: var(--text-sm); }
 .sb-starters__label { margin: 0 0 var(--space-2); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
 .sb-starters__buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .sb-starters__buttons .tl-btn { background: var(--color-surface); padding-inline: var(--space-3); }
@@ -212,6 +274,34 @@
 @keyframes sb-drift { from { transform: translateX(0); } to { transform: translateX(var(--space-6)); } }
 @keyframes sb-spin { to { transform: rotate(360deg); } }
 
+/* ---------- Study notes (print only) ---------------------------------------
+   Hidden on screen. The page script lays them out off screen first
+   (.is-measuring) to keep them to one printed page. */
+.sb-notes { display: none; color: var(--tl-ink); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.sb-notes.is-measuring { display: block; position: absolute; top: 0; left: calc(-2 * var(--print-area-width)); width: var(--print-area-width); visibility: hidden; }
+.sb-notes h1 { font: var(--weight-medium) var(--text-xl)/var(--leading-snug) var(--font-heading); margin: 0 0 var(--space-1); }
+.sb-notes h2 { font: var(--weight-semibold) var(--text-sm)/var(--leading-snug) var(--font-body); margin: var(--space-4) 0 var(--space-2); padding-bottom: var(--space-1); border-bottom: var(--border-hairline); }
+.sb-notes p, .sb-notes ol, .sb-notes dl { margin: 0 0 var(--space-2); }
+.sb-notes__meta { color: var(--tl-stone); font-size: var(--text-xs); }
+.sb-notes__name { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.sb-notes__line { flex: 1 1 auto; border-bottom: var(--border-control); min-height: var(--space-6); }
+.sb-notes__words { columns: 2; column-gap: var(--space-6); font-size: var(--text-xs); }
+.sb-notes__word { break-inside: avoid; margin-bottom: var(--space-2); }
+.sb-notes dt { display: inline; font-weight: var(--weight-semibold); }
+.sb-notes dd { display: inline; margin: 0; }
+.sb-notes__chat { list-style: none; padding: 0; }
+.sb-notes__chat li { margin-bottom: var(--space-1); break-inside: avoid; }
+.sb-notes__who { font-weight: var(--weight-semibold); }
+.sb-notes__note { font-size: var(--text-xs); color: var(--tl-stone); font-style: italic; }
+.sb-notes__write { border-bottom: var(--border-control); min-height: var(--space-8); }
+
+@media print {
+  @page { margin: 1.5cm; }
+  body.tl-base { height: auto; display: block; overflow: visible; background: var(--tl-white); }
+  body.tl-base > :not(.sb-notes) { display: none !important; }
+  .sb-notes { display: block; width: auto; max-width: var(--print-area-width); }
+}
+
 /* ---------- Phone ---------------------------------------------------------- */
 @media (max-width: 640px) {
   .sb-header__app { border-left: 0; padding-left: 0; }
@@ -224,4 +314,6 @@
   .sb-log { padding-inline: var(--space-4); }
   .sb-msg { max-width: 100%; }
   .sb-footer { padding-inline: var(--space-5); }
+  /* The word card becomes a sheet along the bottom of the screen */
+  .tl-base .sb-term-card { left: 0; right: 0; bottom: 0; top: auto; width: auto; border-radius: 0; border-inline: 0; border-bottom: 0; padding-bottom: var(--space-5); }
 }
