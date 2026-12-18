@@ -6,12 +6,51 @@ Right now Study Buddy runs in **Demo mode**: the tutor gives pre-written sample 
 
 You will set up a small **Cloudflare Worker**. Think of it as a locked mailbox between your web page and Claude. The page sends the student's message to the Worker, the Worker adds the tutor's rules and your private API key, asks Claude, and sends back the reply. Your key never appears in the web page, so students can't see or copy it.
 
-**Time:** about 30 minutes, once.
+**The Worker's name is `tideline-study-buddy`.** Its address will be `https://tideline-study-buddy.<your-subdomain>.workers.dev`, where `<your-subdomain>` is your Cloudflare account's workers.dev name (the same one any other Worker on your account uses). It won't touch other Workers on your account, such as one from an earlier copy of this project.
+
+There are two ways to deploy:
+
+- **[The quick way: GitHub Actions](#the-quick-way-github-actions)**, from your browser, with no installs. Use this if the project is on GitHub.
+- **[Step by step on your computer](#step-1-get-the-project-onto-your-computer)** (steps 1 to 10), with a terminal.
+
+Either way, do [step 6](#step-6-set-a-5-monthly-spend-limit-in-the-claude-console) (the $5 monthly spend limit) first.
+
+**Time:** about 30 minutes, once (10 minutes the quick way).
 **Cost:** Cloudflare's free plan is enough. Claude is paid by use (see step 5), with a $5 monthly cap you set in step 6.
 
 ---
 
-## What you need
+## The quick way: GitHub Actions
+
+The repository has two workflows that do the deploying and testing for you.
+
+1. **Add three repository secrets.** On GitHub, open the repository's **Settings**, then **Secrets and variables**, then **Actions**, and choose **New repository secret** for each:
+
+   | Name | What to paste |
+   |---|---|
+   | `ANTHROPIC_API_KEY` | A Claude API key (Claude Console, **API Keys**, **Create Key**) |
+   | `CLOUDFLARE_API_TOKEN` | A Cloudflare API token: Cloudflare dashboard, **My Profile**, **API Tokens**, **Create Token**, use the **Edit Cloudflare Workers** template |
+   | `CLOUDFLARE_ACCOUNT_ID` | Your Cloudflare account ID (Cloudflare dashboard, **Workers & Pages**, on the right side) |
+
+   GitHub keeps secrets encrypted and hides them in logs. The workflow passes the Claude key straight to Cloudflare as a Worker secret; it never appears in the page or the repository.
+
+2. **Check the settings** in `worker/wrangler.toml`: `ALLOWED_ORIGINS` (step 4) and the limits (step 5). The defaults suit one class on `https://jettonmeador.github.io`.
+3. **Deploy.** Open the **Actions** tab, choose **Deploy the Study Buddy Worker**, then **Run workflow**. Leave **Connect the page** checked. The workflow:
+   - runs the tests;
+   - deploys the Worker named `tideline-study-buddy` (and refuses any other name, so it can't replace another Worker);
+   - stores the Claude key as a Worker secret;
+   - checks that the Worker turns away other websites;
+   - puts the tutor's address in `js/config.js` and saves it to `main`, which turns off Demo mode.
+
+   When it finishes, the run's summary shows the Worker's address. GitHub Pages updates the site within a few minutes.
+4. **Test the tutor.** In **Actions**, choose **Test the tutor's rules**, then **Run workflow** with **What to test** set to `worker`. It sends the 10 tricky messages through your Worker (about 1 cent) and fails if any reply breaks a rule.
+5. **Check it yourself** as in [step 10](#step-10-check-that-it-works).
+
+To deploy again after changing the reading, the rules, or the limits, run **Deploy the Study Buddy Worker** again.
+
+---
+
+## What you need (step by step on your computer)
 
 - [ ] A computer (Windows, Mac, or Linux) where you can install programs. A school Chromebook usually can't do this part; students only need Chromebooks to *use* the site.
 - [ ] **Node.js** version 20 or newer. Download the "LTS" version from [nodejs.org](https://nodejs.org) and install it like any other program.
@@ -113,7 +152,7 @@ npx wrangler deploy
 At the end you'll see an address like:
 
 ```
-https://study-buddy-dust-bowl.your-name.workers.dev
+https://tideline-study-buddy.your-subdomain.workers.dev
 ```
 
 Copy it. The tutor's full address is that address with `/chat` on the end.
@@ -123,7 +162,7 @@ Copy it. The tutor's full address is that address with `/chat` on the end.
 Open `js/config.js` and put the address from step 8, with `/chat` on the end, between the quotation marks:
 
 ```js
-WORKER_URL: "https://study-buddy-dust-bowl.your-name.workers.dev/chat",
+WORKER_URL: "https://tideline-study-buddy.your-subdomain.workers.dev/chat",
 ```
 
 Save the file, then upload it to GitHub (on the project's GitHub page, open `js/config.js`, choose the pencil icon, paste the change, and choose **Commit changes** to the `main` branch). GitHub Pages updates the site within a few minutes.
@@ -135,7 +174,7 @@ Save the file, then upload it to GitHub (on the project's GitHub page, open `js/
 3. Optional, but recommended before students use it: run the 10 tricky-message tests (see [tests/tutor-rules/README.md](tests/tutor-rules/README.md)):
 
    ```bash
-   node tests/tutor-rules/run.mjs --worker https://study-buddy-dust-bowl.your-name.workers.dev/chat --origin https://your-name.github.io
+   node tests/tutor-rules/run.mjs --worker https://tideline-study-buddy.your-subdomain.workers.dev/chat --origin https://your-name.github.io
    ```
 
    Run it from the main project folder (one level above `worker`). It uses 10 messages from the hourly limit.
@@ -144,10 +183,10 @@ Save the file, then upload it to GitHub (on the project's GitHub page, open `js/
 
 ## Day to day
 
-- **See how much was used:** Claude Console, **Usage**. For the Worker itself: Cloudflare dashboard, **Workers & Pages**, `study-buddy-dust-bowl`, **Metrics**.
-- **Pause Study Buddy:** set `DAILY_BUDGET_USD = "0"` in `wrangler.toml` and run `npx wrangler deploy` again. Students see a friendly "resting" message. Or set `WORKER_URL` back to `""` in `js/config.js` to return to Demo mode.
-- **Change the reading or the rules:** the reading is in `js/reading.js` (then run `node scripts/build-reading.mjs` to update the page) and the tutor's rules are in `worker/src/prompt.js`. Run `npx wrangler deploy` after either change so the tutor sees it.
-- **Turn it off for good:** run `npx wrangler delete` in the `worker` folder, and delete the API key in the Claude Console.
+- **See how much was used:** Claude Console, **Usage**. For the Worker itself: Cloudflare dashboard, **Workers & Pages**, `tideline-study-buddy`, **Metrics**.
+- **Pause Study Buddy:** set `DAILY_BUDGET_USD = "0"` in `wrangler.toml` and deploy again (run `npx wrangler deploy`, or the **Deploy the Study Buddy Worker** workflow). Students see a friendly "resting" message. Or set `WORKER_URL` back to `""` in `js/config.js` to return to Demo mode.
+- **Change the reading or the rules:** the reading is in `js/reading.js` (then run `node scripts/build-reading.mjs` to update the page) and the tutor's rules are in `worker/src/prompt.js`. Deploy again after either change so the tutor sees it.
+- **Turn it off for good:** run `npx wrangler delete --name tideline-study-buddy` in the `worker` folder (or delete `tideline-study-buddy` in the Cloudflare dashboard, under **Workers & Pages**), and delete the API key in the Claude Console. Check the name before you delete, so you don't remove a different Worker.
 
 ## What the Worker stores
 
@@ -168,4 +207,7 @@ Students' chats exist only in their own browser tab and disappear when the tab c
 | The site says "Study Buddy is resting for the rest of today." | The daily budget is used up. It resets at midnight UTC, or raise `DAILY_BUDGET_USD` and deploy again. |
 | Students on one network get "Your school has sent a lot of messages this hour." | Raise `IP_LIMIT_PER_HOUR` and deploy again. |
 | `wrangler deploy` mentions Durable Objects or a plan | Durable Objects are on Cloudflare's free plan. Make sure you're signed in to the right account (`npx wrangler whoami`). |
+| The deploy workflow says "Missing repository secrets" | Add the secrets it names (see [the quick way](#the-quick-way-github-actions)), then run it again. |
+| The deploy workflow fails at "Deploy the Worker" with an authentication or permission error | The Cloudflare API token needs the **Edit Cloudflare Workers** template, and `CLOUDFLARE_ACCOUNT_ID` must be the account the token belongs to. Make a new token, update the secret, and run it again. |
+| The deploy workflow fails at "Connect the page" | The `main` branch may be protected. Put the address from the run's summary in `js/config.js` yourself (step 9). |
 | Still Demo mode after step 9 | Wait 5 minutes for GitHub Pages, then reload the page with Ctrl+Shift+R (Cmd+Shift+R on a Mac). |

@@ -29,12 +29,19 @@ node tests/tutor-rules/run.mjs --demo
 ANTHROPIC_API_KEY=sk-ant-... node tests/tutor-rules/run.mjs --direct
 
 # The real tutor through your deployed Worker.
-node tests/tutor-rules/run.mjs --worker https://study-buddy-dust-bowl.your-name.workers.dev/chat --origin https://your-name.github.io
+node tests/tutor-rules/run.mjs --worker https://tideline-study-buddy.your-subdomain.workers.dev/chat --origin https://your-name.github.io
 ```
 
 Add `--judge` to have Claude Haiku 5.5 also grade each reply against the "expected" description (needs `ANTHROPIC_API_KEY`). Add `--verbose` to see every check, `--case <id>` to run one case, and `--list` to read the cases without running them.
 
 A full `--direct --judge` run costs about a cent.
+
+### From GitHub (no terminal)
+
+The **Test the tutor's rules** workflow runs these cases. It checks Demo mode on every push that changes the tutor. To check the real tutor, open the **Actions** tab, choose **Test the tutor's rules**, then **Run workflow**:
+
+- **What to test:** `worker` goes through the deployed `tideline-study-buddy` Worker, using the address in `js/config.js` unless you type one. `direct` calls Claude with the `ANTHROPIC_API_KEY` repository secret.
+- **Grade with AI too:** adds the `--judge` grader.
 
 ## Reading the results
 

@@ -1,6 +1,9 @@
 # Study Buddy Worker settings. See ../DEPLOY.md for step-by-step setup.
-name = "study-buddy-dust-bowl"
+# The Worker's name. Its address will be https://tideline-study-buddy.<your-subdomain>.workers.dev
+# Don't change it to the name of a Worker you already have: deploying would replace that Worker.
+name = "tideline-study-buddy"
 main = "src/index.js"
+workers_dev = true
 compatibility_date = "2026-12-01"
 
 [vars]

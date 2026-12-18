@@ -55,6 +55,26 @@ const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
   const jsText = ["js/app.js", "js/mock.js", "worker/src/prompt.js"].map(read).join("\n");
   check(!emoji.test(html + jsText), "no emoji in the page or tutor replies");
 
+  // ---- Deploy settings ----------------------------------------------------
+  console.log("\nDeploy settings");
+  const WORKER_NAME = "tideline-study-buddy";
+  const toml = read("worker/wrangler.toml");
+  check((toml.match(/^name\s*=\s*"([^"]+)"/m) || [])[1] === WORKER_NAME, `the Worker is named ${WORKER_NAME} in worker/wrangler.toml`);
+  check(/^workers_dev\s*=\s*true/m.test(toml), "the Worker gets a workers.dev address");
+  const { execSync } = require("child_process");
+  const tracked = execSync("git ls-files", { cwd: ROOT, encoding: "utf8" }).split("\n").filter((f) => f && !/\.(png|ico)$/.test(f) && f !== "scripts/check-project.cjs");
+  const untracked = execSync("git ls-files --others --exclude-standard", { cwd: ROOT, encoding: "utf8" }).split("\n").filter((f) => /\.(md|html|js|mjs|cjs|json|toml|ya?ml)$/.test(f));
+  const oldName = [...new Set([...tracked, ...untracked])].filter((f) => fs.existsSync(path.join(ROOT, f)) && read(f).includes("study-buddy-dust-bowl"));
+  check(oldName.length === 0, "no file uses the old Worker name (study-buddy-dust-bowl)", oldName.join(", "));
+  const workerUrl = (read("js/config.js").match(/^\s*WORKER_URL:\s*"([^"]*)"/m) || [])[1];
+  check(workerUrl === "" || new RegExp(`^https://${WORKER_NAME}\\.[a-z0-9-]+\\.workers\\.dev/chat$`).test(workerUrl), `js/config.js WORKER_URL is empty (Demo mode) or the ${WORKER_NAME} address`, workerUrl);
+  const deployWf = fs.existsSync(path.join(ROOT, ".github/workflows/deploy-worker.yml")) ? read(".github/workflows/deploy-worker.yml") : "";
+  const rulesWf = fs.existsSync(path.join(ROOT, ".github/workflows/tutor-rules.yml")) ? read(".github/workflows/tutor-rules.yml") : "";
+  check(/^name: Deploy the Study Buddy Worker$/m.test(deployWf) && /workflow_dispatch:/.test(deployWf), "the \"Deploy the Study Buddy Worker\" workflow exists and runs from the Actions tab");
+  check(new RegExp(`WORKER_NAME: ${WORKER_NAME}$`, "m").test(deployWf), `the deploy workflow only deploys ${WORKER_NAME}`);
+  check(/^name: Test the tutor's rules$/m.test(rulesWf) && /workflow_dispatch:/.test(rulesWf), "the \"Test the tutor's rules\" workflow exists and runs from the Actions tab");
+  check(!/echo[^\n]*secrets\.|echo[^\n]*\$ANTHROPIC_API_KEY/.test(deployWf + rulesWf), "workflows never print the API key");
+
   // ---- 3. Behavior in the browser -----------------------------------------
   let chromium;
   try { ({ chromium } = require("playwright")); }

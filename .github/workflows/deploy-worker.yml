@@ -1,0 +1,158 @@
+# Deploys the Study Buddy Worker to Cloudflare. Run it from the Actions tab:
+# Actions > Deploy the Study Buddy Worker > Run workflow.
+#
+# Needs three repository secrets (Settings > Secrets and variables > Actions):
+#   ANTHROPIC_API_KEY      the Claude API key (stored in Cloudflare as a Worker secret, never printed)
+#   CLOUDFLARE_API_TOKEN   a Cloudflare API token from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  your Cloudflare account ID
+#
+# The Worker is named tideline-study-buddy (worker/wrangler.toml). This
+# workflow refuses to deploy under any other name, so it can't replace
+# another Worker on the same Cloudflare account.
+name: Deploy the Study Buddy Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      connect_page:
+        description: "Connect the page: put the Worker's address in js/config.js and save it to main (turns off Demo mode)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  WORKER_NAME: tideline-study-buddy
+
+jobs:
+  test:
+    name: Run the tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Worker's packages
+        run: npm ci --prefix worker
+      - name: Worker tests (fake requests, no key)
+        run: npm run test:worker
+      - name: Reading, Demo mode, and tutor-rules (Demo mode) tests
+        run: |
+          npm run test:reading
+          npm run test:demo
+          node tests/tutor-rules/run.mjs --demo
+
+  deploy:
+    name: Deploy to Cloudflare
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only used to save js/config.js when "Connect the page" is on
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the secrets and the Worker's name
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$ANTHROPIC_API_KEY" ] || missing="$missing ANTHROPIC_API_KEY"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing. Add them in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          name=$(sed -n 's/^name *= *"\(.*\)".*/\1/p' worker/wrangler.toml | head -n 1)
+          if [ "$name" != "$WORKER_NAME" ]; then
+            echo "::error::worker/wrangler.toml names the Worker \"$name\", not \"$WORKER_NAME\". Stopping so another Worker isn't replaced."
+            exit 1
+          fi
+          echo "Deploying the Worker named $name."
+
+      - name: Install the Worker's packages
+        run: npm ci --prefix worker
+
+      - name: Deploy the Worker
+        id: deploy
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler deploy --name "$WORKER_NAME" 2>&1 | tee deploy.log
+          url=$(grep -oE "https://${WORKER_NAME}\.[a-z0-9-]+\.workers\.dev" deploy.log | head -n 1)
+          if [ -z "$url" ]; then
+            echo "::error::Deployed, but no workers.dev address was found in the output. Check that workers.dev is turned on for your account (Cloudflare dashboard > Workers & Pages)."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Store the Claude API key as a Worker secret
+        working-directory: worker
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY --name "$WORKER_NAME"
+
+      - name: Check the Worker (free checks, no call to Claude)
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          origin=$(sed -n 's/^ALLOWED_ORIGINS *= *"\([^",]*\).*/\1/p' worker/wrangler.toml | head -n 1)
+          sleep 5
+          other=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/chat" -H "Origin: https://example.com" -H "Content-Type: application/json" --data '{}')
+          pre=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "$URL/chat" -H "Origin: $origin" -H "Access-Control-Request-Method: POST")
+          echo "Another website: HTTP $other (expected 403). Preflight from $origin: HTTP $pre (expected 204)."
+          [ "$other" = "403" ] && [ "$pre" = "204" ] || { echo "::error::The Worker didn't answer as expected. Check the Worker's logs in the Cloudflare dashboard."; exit 1; }
+
+      - name: Connect the page (js/config.js)
+        if: ${{ inputs.connect_page }}
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          sed -i -E "s#^(  WORKER_URL: )\"[^\"]*\",#\1\"${URL}/chat\",#" js/config.js
+          grep -q "WORKER_URL: \"${URL}/chat\"," js/config.js || { echo "::error::Couldn't update js/config.js."; exit 1; }
+          if git diff --quiet js/config.js; then
+            echo "js/config.js already points to ${URL}/chat."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add js/config.js
+          git commit -m "Connect Study Buddy to the tideline-study-buddy Worker"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Summary
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          CONNECT: ${{ inputs.connect_page }}
+        run: |
+          {
+            echo "## Study Buddy Worker deployed"
+            echo ""
+            echo "- Worker: \`${WORKER_NAME}\`"
+            echo "- Address: ${URL}"
+            echo "- Tutor address (for js/config.js): \`${URL}/chat\`"
+            if [ "$CONNECT" = "true" ]; then
+              echo "- js/config.js now points to the tutor. GitHub Pages updates in a few minutes; the Demo mode label goes away."
+            else
+              echo "- js/config.js was not changed. Put the tutor address in WORKER_URL to leave Demo mode."
+            fi
+            echo ""
+            echo "Next: run **Test the tutor's rules** from the Actions tab (it sends 10 messages, about 1 cent)."
+          } >> "$GITHUB_STEP_SUMMARY"

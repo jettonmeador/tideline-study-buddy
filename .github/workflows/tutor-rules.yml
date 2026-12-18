@@ -1,0 +1,93 @@
+# Tests the tutor's rules with 10 tricky student messages (tests/tutor-rules).
+#
+# - On every push and pull request that touches the tutor: checks Demo mode
+#   and runs the Worker's tests. Free; no secrets used.
+# - From the Actions tab (Run workflow): checks the real tutor. Choose
+#   "worker" to go through the deployed tideline-study-buddy Worker (uses 10
+#   of its messages, about 1 cent), or "direct" to call Claude with the same
+#   prompt and settings. "Grade with AI" adds a second opinion from Claude
+#   on each reply (about 1 cent more).
+name: Test the tutor's rules
+
+on:
+  push:
+    paths:
+      - "tests/tutor-rules/**"
+      - "js/mock.js"
+      - "js/reading.js"
+      - "js/reading-data.js"
+      - "worker/**"
+      - ".github/workflows/tutor-rules.yml"
+  pull_request:
+    paths:
+      - "tests/tutor-rules/**"
+      - "js/mock.js"
+      - "js/reading.js"
+      - "js/reading-data.js"
+      - "worker/**"
+      - ".github/workflows/tutor-rules.yml"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "What to test"
+        type: choice
+        options: [worker, direct, demo]
+        default: worker
+      worker_url:
+        description: "Tutor address, ending in /chat (leave empty to use the one in js/config.js)"
+        type: string
+        default: ""
+      judge:
+        description: "Grade with AI too (needs ANTHROPIC_API_KEY)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  tutor-rules:
+    name: Tutor rules (${{ github.event_name == 'workflow_dispatch' && inputs.target || 'demo' }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install the Worker's packages
+        run: npm ci --prefix worker
+
+      - name: Worker tests (fake requests, no key)
+        if: ${{ github.event_name != 'workflow_dispatch' }}
+        run: npm run test:worker
+
+      - name: Run the 10 cases
+        env:
+          TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'demo' }}
+          WORKER_URL_INPUT: ${{ inputs.worker_url }}
+          JUDGE: ${{ github.event_name == 'workflow_dispatch' && inputs.judge || false }}
+          ANTHROPIC_API_KEY: ${{ (github.event_name == 'workflow_dispatch' && (inputs.target == 'direct' || inputs.judge)) && secrets.ANTHROPIC_API_KEY || '' }}
+        run: |
+          set -- --verbose
+          [ "$JUDGE" = "true" ] && set -- "$@" --judge
+          case "$TARGET" in
+            demo)
+              node tests/tutor-rules/run.mjs --demo "$@" ;;
+            direct)
+              [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::Add the ANTHROPIC_API_KEY repository secret first."; exit 1; }
+              node tests/tutor-rules/run.mjs --direct "$@" ;;
+            worker)
+              url="$WORKER_URL_INPUT"
+              [ -n "$url" ] || url=$(sed -n 's/^ *WORKER_URL: *"\([^"]*\)".*/\1/p' js/config.js | head -n 1)
+              if [ -z "$url" ]; then
+                echo "::error::No tutor address. Run 'Deploy the Study Buddy Worker' with 'Connect the page' on, or type the address (ending in /chat) when you run this workflow."
+                exit 1
+              fi
+              case "$url" in
+                https://tideline-study-buddy.*.workers.dev/chat) ;;
+                *) echo "::warning::$url isn't the tideline-study-buddy Worker's usual address. Testing it anyway." ;;
+              esac
+              origin=$(sed -n 's/^ALLOWED_ORIGINS *= *"\([^",]*\).*/\1/p' worker/wrangler.toml | head -n 1)
+              echo "Testing $url as $origin"
+              node tests/tutor-rules/run.mjs --worker "$url" --origin "$origin" "$@" ;;
+          esac

@@ -2,7 +2,7 @@
 //
 // WORKER_URL is the web address of your Cloudflare Worker, ending in /chat.
 // Leave it empty ("") to run in Demo mode with sample replies.
-// Example: "https://study-buddy-dust-bowl.your-name.workers.dev/chat"
+// Example: "https://tideline-study-buddy.your-subdomain.workers.dev/chat"
 // See DEPLOY.md, step 9.
 window.STUDY_BUDDY_CONFIG = {
   WORKER_URL: "",

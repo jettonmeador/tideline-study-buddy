@@ -20,12 +20,14 @@ Milestone 2 added a fact check of the reading ([SOURCES.md](SOURCES.md)), tappab
 | `js/app.js` | Chat, starters, citations, word cards, Easier reading, study notes, screen reader announcements |
 | `js/mock.js` | Demo mode replies |
 | `js/config.js` | `WORKER_URL`: empty means Demo mode |
-| `worker/` | Cloudflare Worker: holds the API key, adds the tutor rules, enforces limits and the daily budget |
+| `worker/` | Cloudflare Worker `tideline-study-buddy`: holds the API key, adds the tutor rules, enforces limits and the daily budget |
 | `worker/src/prompt.js` | The tutor's rules (system prompt) |
 | `tests/tutor-rules/` | 10 tricky student messages and the behavior expected for each |
 | `tests/reading/` | Easier reading keeps every key fact, number, and date, with the same paragraph numbers |
 | `tests/demo/` | Demo mode handles every starter for every paragraph, every bold word, and common off-topic messages |
-| `DEPLOY.md` | Step-by-step setup for a teacher |
+| `DEPLOY.md` | Step-by-step setup for a teacher (GitHub Actions or a terminal) |
+| `.github/workflows/deploy-worker.yml` | **Deploy the Study Buddy Worker**: tests, deploys the `tideline-study-buddy` Worker, stores the key, connects the page (run from the Actions tab) |
+| `.github/workflows/tutor-rules.yml` | **Test the tutor's rules**: Demo mode on every push; the real tutor when run from the Actions tab |
 | `CLAUDE.md`, `tokens.css`, `components.css`, `scripts/check-a11y.cjs` | Copied from the [Tideline brand kit](https://github.com/jettonmeador/tideline-brand-kit) (commit `2aea42c`). `tokens.css` adds a "Chat tutor" token group; `check-a11y.cjs` checks this site's page. |
 
 ## Publish the preview on GitHub Pages
